@@ -1,0 +1,3230 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Win11 小畫家互動教學</title>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Segoe UI","Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;color:#1b1b1b;font-size:17px;line-height:1.6;
+background:
+ radial-gradient(900px 600px at 15% 0%,rgba(96,190,255,.85),transparent 60%),
+ radial-gradient(1000px 700px at 90% 10%,rgba(0,90,200,.75),transparent 62%),
+ radial-gradient(800px 800px at 55% 110%,rgba(0,160,230,.55),transparent 60%),
+ linear-gradient(160deg,#0a3d91 0%,#0f62c4 45%,#3d9be9 100%);
+background-attachment:fixed;min-height:100vh;
+padding:16px 16px calc(40px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1580px;margin:0 auto;zoom:.9}
+.main-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+.sidebar{position:sticky;top:14px;display:flex;flex-direction:column;gap:14px;min-width:0;max-height:calc(100vh - 28px);overflow-y:auto;scrollbar-width:thin;padding-right:2px;padding-bottom:4px}
+.paint-col{min-width:0}
+
+/* ---------- Win11 小畫家視窗（照真實畫面） ---------- */
+.window{position:relative;background:#f3f3f3;border:1px solid rgba(0,0,0,.35);border-radius:8px;box-shadow:0 24px 70px rgba(0,20,60,.55),0 4px 18px rgba(0,20,60,.35);overflow:hidden}
+.titlebar{display:flex;align-items:center;height:30px;padding-left:10px;background:#f3f3f3;user-select:none}
+.titlebar .appicon{display:flex;align-items:center}
+.titlebar .filename{font-size:12.5px;margin-left:7px;color:#1b1b1b;white-space:nowrap}
+.wincontrols{margin-left:auto;display:flex;height:100%}
+.wincontrols button{width:42px;height:100%;border:0;background:transparent;display:flex;align-items:center;justify-content:center;color:#1b1b1b}
+.wincontrols button:hover{background:#e5e5e5}
+.wincontrols button.close:hover{background:#e81123;color:#fff}
+.menubar{display:flex;align-items:center;gap:2px;padding:0 6px 2px;background:#f3f3f3;user-select:none;overflow-x:auto;scrollbar-width:none}
+.menubar button{flex:none;white-space:nowrap;border:0;background:transparent;font-size:12.5px;padding:2px 9px;border-radius:4px;color:#1b1b1b;min-height:24px;display:flex;align-items:center;justify-content:center}
+.menubar button:hover,.menubar button.open{background:#e9e9e9}
+.menubar .iconbtn{width:32px;padding:2px 0}
+.titlebar .appicon svg{width:16px;height:16px;display:block}
+.menubar svg{width:16px;height:16px}
+.menubar .menu-sep{width:1px;height:17px;background:#dcdcdc;margin:0 5px;flex:none}
+.menubar .menu-right{margin-left:auto;display:flex;gap:2px}
+.commandbar-wrap{overflow-x:auto;overflow-y:hidden;background:#fbfbfb;border-top:1px solid #e6e6e6;border-bottom:1px solid #e0e0e0;scrollbar-width:none}
+.commandbar-wrap::-webkit-scrollbar{display:none}
+.commandbar{display:flex;align-items:stretch;justify-content:space-between;min-width:800px;padding:4px 2px 0}
+.group{display:flex;flex-direction:column;padding:0 3px}
+.group+.group{border-left:1px solid #e3e3e3}
+.group .gbody{flex:1;display:flex;align-items:center;justify-content:center;gap:2px}
+.grouplabel{text-align:center;font-size:11px;color:#333;padding:1px 0 3px;white-space:nowrap;line-height:1.3}
+.bigbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border:1px solid transparent;background:transparent;border-radius:6px;padding:2px 3px;min-width:38px;color:#1b1b1b}
+.bigbtn svg{width:22px;height:22px}
+#editColorBtn svg{width:26px;height:26px}
+.toolbtn svg,.imgbtn svg{width:18px;height:18px}
+.bigbtn .chev{font-size:9px;line-height:1;color:#555}
+.bigbtn:hover{background:#f0f0f0}
+.bigbtn.selected{background:#dcecfb;border-color:#b7d6f5}
+.bigbtn.demo-hl{outline:3px solid #f7b500;outline-offset:-1px;animation:pulse 1s ease-in-out infinite}
+.toolgrid{display:grid;grid-template-columns:repeat(3,28px);grid-template-rows:repeat(2,26px);gap:1px}
+.imggrid{display:grid;grid-template-columns:repeat(2,28px);grid-template-rows:repeat(2,26px);gap:1px}
+.toolbtn,.imgbtn{display:flex;align-items:center;justify-content:center;gap:1px;border:1px solid transparent;background:transparent;border-radius:6px;padding:0;color:#555;font-size:9px}
+.toolbtn:hover,.imgbtn:hover{background:#f0f0f0}
+.toolbtn.selected,.imgbtn.selected{background:#dcecfb;border-color:#b7d6f5}
+.toolbtn.demo-hl,.imgbtn.demo-hl{outline:3px solid #f7b500;outline-offset:-1px;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{outline-color:#f7b500}50%{outline-color:#ffd95e}}
+@media (prefers-reduced-motion:reduce){.bigbtn.demo-hl,.toolbtn.demo-hl,.imgbtn.demo-hl,#shapeGroup.demo-hl .shapegrid{animation:none}}
+.shapewrap{display:flex;gap:5px;align-items:center}
+.shapegrid{display:grid;grid-template-columns:repeat(8,17px);grid-template-rows:repeat(3,17px);gap:1px;border:1px solid #e0e0e0;border-radius:6px;padding:2px;background:#fff}
+.shape-cell svg{width:13px;height:13px}
+.shape-cell{border:1px solid transparent;background:transparent;border-radius:4px;display:flex;align-items:center;justify-content:center;padding:0}
+.shape-cell:hover{background:#f0f0f0}
+.shape-cell.sel{background:#dcecfb;border-color:#b7d6f5}
+.shape-cell.demo-cell{background:#fff3d6;outline:2.5px solid #f7b500;outline-offset:0}
+#shapeGroup.selected .shapegrid{border-color:#7fb2e5;box-shadow:0 0 0 1px #b7d6f5}
+#shapeGroup.demo-hl .shapegrid{outline:3px solid #f7b500;outline-offset:1px;animation:pulse 1s ease-in-out infinite}
+.shape-opts{display:flex;flex-direction:column;gap:3px}
+.shape-opts button{display:flex;align-items:center;gap:1px;border:1px solid transparent;background:transparent;border-radius:5px;padding:2px 3px;font-size:9px;color:#555}
+.shape-opts svg{width:15px;height:15px}
+.shape-opts button:hover{background:#f0f0f0}
+.shape-opts button.on{background:#e8f1fb;border-color:#b7d6f5}
+#brushBtn.selected{background:#fff;border-color:#0f6cbd;box-shadow:inset 0 0 0 1px #0f6cbd}
+.rainbow-ring{position:relative;display:block;width:25px;height:25px;border-radius:50%;background:conic-gradient(#e63946,#ffb703,#22b14c,#00a2e8,#4361ee,#a349a4,#e63946);box-shadow:inset 0 0 0 2px rgba(255,255,255,.65)}
+.rainbow-plus{position:absolute;top:-5px;right:-7px;width:13px;height:13px;border-radius:50%;background:#fff;border:1px solid #bbb;color:#444;font-size:11px;line-height:12px;text-align:center;font-weight:700}
+.colors{display:flex;align-items:center;gap:5px}
+.color-stack{display:flex;flex-direction:column;align-items:center;gap:3px}
+.color-slot{border:2px solid transparent;background:transparent;border-radius:50%;padding:2px;display:flex}
+.color-slot .sw{display:block;border-radius:50%;border:1px solid rgba(0,0,0,.35)}
+#slot1 .sw{width:24px;height:24px}
+#slot2 .sw{width:17px;height:17px}
+.color-slot.active{border-color:#0f6cbd}
+.palette{display:grid;grid-template-columns:repeat(10,13px);grid-template-rows:repeat(3,13px);gap:2px}
+.palette button{width:13px;height:13px;border-radius:50%;border:1px solid rgba(0,0,0,.3);padding:0}
+.palette button:hover{transform:scale(1.15)}
+.palette button.empty{background:#fff;border-color:#d8d8d8}
+.ribbon-chev{align-self:center;border:0;background:transparent;color:#555;padding:6px 3px;font-size:14px}
+.dropdown{position:fixed;z-index:80;background:#f9f9f9;border:1px solid #d6d6d6;border-radius:8px;box-shadow:0 10px 32px rgba(0,0,0,.22);padding:6px;min-width:190px;display:none}
+.dropdown.show{display:block}
+.dropdown button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;text-align:left;font-size:14px;padding:8px 10px;border-radius:5px;color:#1b1b1b;min-height:40px}
+.dropdown button:hover{background:#eee}
+.dropdown button .sc{margin-left:auto;color:#666;font-size:12px}
+.dropdown button.sel{background:#dcecfb}
+.workspace-wrap{position:relative;background:#f0f0f0}
+.workspace{overflow:auto;padding:20px 30px 24px 92px;max-height:78vh}
+.canvas-holder{position:relative;margin:0 auto;width:70%;background-color:#fff;background-image:linear-gradient(45deg,#e7e7e7 25%,transparent 25%),linear-gradient(-45deg,#e7e7e7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e7e7e7 75%),linear-gradient(-45deg,transparent 75%,#e7e7e7 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+canvas#board{position:relative;z-index:1;display:block;width:100%;height:auto;background:transparent;border:1px solid #dcdcdc;box-shadow:0 1px 5px rgba(0,0,0,.12);touch-action:none;cursor:crosshair}
+.layer-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#underBoard{z-index:0}#overBoard{z-index:2}
+.layers-panel{position:absolute;right:12px;top:12px;z-index:6;width:min(232px,74vw);background:#fbfbfb;border:1px solid #d6d6d6;border-radius:10px;box-shadow:0 12px 34px rgba(0,0,0,.25);padding:10px}
+.layers-panel h3{margin:0;font-size:15px;display:flex;align-items:center;justify-content:space-between}
+.layers-panel h3 button{border:0;background:transparent;font-size:17px;line-height:1;padding:2px 6px;border-radius:4px}
+.layers-panel h3 button:hover{background:#eee}
+.layer-row{display:flex;align-items:center;gap:4px;padding:5px 6px;border-radius:6px;margin-top:4px;border:1px solid transparent}
+.layer-row.active{background:#dcecfb;border-color:#b7d6f5}
+.layer-row .lname{flex:1;min-width:0;border:0;background:transparent;text-align:left;font-size:13.5px;padding:3px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.layer-row .lbtn{flex:none;border:0;background:transparent;border-radius:4px;padding:3px 5px;font-size:13px;color:#444;min-width:26px}
+.layer-row .lbtn:hover{background:rgba(0,0,0,.07)}
+.layer-row .lbtn.off{opacity:.35}
+.layers-foot{display:flex;gap:6px;margin-top:9px}
+.layers-foot button{flex:1;border:1px solid #c9d4e2;background:#fff;border-radius:6px;padding:5px 4px;font-size:12.5px;font-weight:600}
+.layers-foot button:hover{background:#eef5fd}
+.layers-note{margin:8px 0 0;font-size:11.5px;color:#666;line-height:1.45}
+.handle{position:absolute;width:7px;height:7px;background:#fff;border:1px solid #8a8a8a;z-index:3;pointer-events:none}
+.marquee{position:absolute;z-index:4;border:1.5px dashed #0f6cbd;background:rgba(15,108,189,.08);display:none;pointer-events:none}
+.text-input{position:absolute;z-index:5;display:none;border:1.5px dashed #0f6cbd;background:rgba(255,255,255,.85);outline:none;padding:2px 4px;font-family:"Microsoft JhengHei","PingFang TC",sans-serif;min-width:160px}
+.sliders{position:absolute;left:14px;top:16px;display:flex;gap:10px;z-index:4}
+.vslider{background:#fff;border:1px solid #e2e2e2;border-radius:10px;width:35px;padding:10px 0 12px;display:flex;flex-direction:column;align-items:center;gap:9px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.vslider input[type=range]{writing-mode:vertical-lr;direction:rtl;width:20px;height:min(330px,44vh);accent-color:#0f6cbd;cursor:pointer;margin:0}
+.statusbar{display:flex;align-items:center;gap:20px;background:#f3f3f3;border-top:1px solid #e0e0e0;padding:5px 14px;font-size:12.5px;color:#333;user-select:none;flex-wrap:wrap}
+.statusbar .sb-item{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.statusbar .spacer{flex:1}
+.zoomctl{display:flex;align-items:center;gap:8px}
+.zoomctl button{border:0;background:transparent;font-size:15px;min-width:28px;height:28px;border-radius:4px;color:#333;display:flex;align-items:center;justify-content:center}
+.zoomctl button:hover{background:#e5e5e5}
+.zoomctl input[type=range]{width:110px;accent-color:#0f6cbd}
+.zoom-box{border:1px solid #d5d5d5;border-radius:5px;background:#fff;padding:3px 10px;display:flex;gap:8px;align-items:center;font-size:12.5px;color:#333}
+.zoom-box:hover{background:#f0f0f0}
+.dropdown .dd-note{padding:8px 10px;font-size:13.5px;line-height:1.55;color:#333;max-width:290px}
+.dropdown .dd-note b{display:block;margin-bottom:3px}
+
+/* ---------- 教學步驟抽屜（從右滑出，覆蓋工具區、不蓋畫布） ---------- */
+.step-drawer{position:absolute;top:0;right:0;z-index:30;width:min(440px,97%);height:var(--drawer-h,132px);
+ display:flex;background:linear-gradient(180deg,#ffffff,#eef5fd);border-left:1px solid #b7d6f5;border-bottom:1px solid #b7d6f5;
+ border-radius:0 0 0 12px;box-shadow:-14px 10px 30px rgba(0,35,90,.28);
+ transform:translateX(106%);visibility:hidden;transition:transform .38s cubic-bezier(.22,.9,.28,1),visibility 0s linear .38s}
+.step-drawer.open{transform:translateX(0);visibility:visible;transition:transform .38s cubic-bezier(.22,.9,.28,1)}
+.drawer-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:6px 4px 6px 10px;overflow-y:auto;scrollbar-width:thin}
+.drawer-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.step-badge{flex:none;background:#0f6cbd;color:#fff;font-weight:700;font-size:12px;border-radius:999px;padding:2px 8px;white-space:nowrap;line-height:1.5;margin-top:1px}
+#stepText{margin:0;font-size:14px;font-weight:600;line-height:1.34;overflow-wrap:anywhere}
+.tool-now{display:inline-flex;align-items:center;gap:6px;background:#fff3d6;border:1.5px solid #f7b500;border-radius:999px;padding:1px 9px 1px 6px;font-size:12.5px;font-weight:700;color:#5f4700;line-height:1.5;white-space:nowrap}
+.tool-now-icon{display:inline-flex;flex:none}
+.tool-now-icon svg{width:17px;height:17px;display:block}
+.tool-now-colors{display:inline-flex;align-items:center;gap:3px;margin-left:2px}
+.tool-now .c-dot{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(0,0,0,.45);display:block}
+.tool-now .c-dot.small{width:11px;height:11px}
+.student-task{margin:0;font-size:11.5px;color:#5b4a12;line-height:1.35}
+.student-task b{color:#8a6100}
+.drawer-finish{margin:0;font-size:12px;font-weight:700;color:#0d5da3;line-height:1.35}
+.step-btns{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:auto}
+.step-btns button{border:1px solid #c9d4e2;background:#fff;border-radius:999px;padding:2px 10px;font-weight:600;font-size:12.5px;min-height:27px;white-space:nowrap;line-height:1.4}
+.step-btns button:hover{background:#eef5fd}
+.step-btns button.primary{background:#0f6cbd;border-color:#0f6cbd;color:#fff}
+.step-btns button.primary:hover{background:#0d5da3}
+.step-btns button:disabled{opacity:.4;cursor:default}
+.step-btns button.close-btn{width:27px;padding:3px 0;font-size:15px;line-height:1}
+.drawer-collapse{flex:none;width:38px;border:0;border-left:1px solid #d7e6f5;background:#dcecfb;color:#0d5da3;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:700;font-size:13px;line-height:1.25}
+.drawer-collapse:hover{background:#c9e0f8}
+.drawer-collapse .chev-r{font-size:20px;line-height:1}
+.drawer-handle{position:absolute;top:0;right:0;z-index:29;height:var(--drawer-h,132px);width:32px;border:0;
+ border-radius:10px 0 0 10px;background:#0f6cbd;color:#fff;box-shadow:-6px 6px 18px rgba(0,35,90,.35);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px 0}
+.drawer-handle:hover{background:#0d5da3}
+.drawer-handle .chev-l{font-size:18px;line-height:1;font-weight:700}
+.drawer-handle .handle-text{writing-mode:vertical-rl;font-size:13px;font-weight:700;letter-spacing:3px;line-height:1}
+@media (prefers-reduced-motion:reduce){.step-drawer{transition:none}}
+
+/* ---------- 小畫家下方細列：工具提示＋復原／存檔 ---------- */
+.stepbar{margin-top:8px;background:rgba(255,255,255,.97);border-radius:10px;box-shadow:0 8px 22px rgba(0,25,70,.3);padding:6px 10px}
+.stepbar-main{display:flex;align-items:center;gap:9px}
+.stepbar .tip-icon{flex:none;width:26px;height:26px;border-radius:50%;background:#fff3d6;display:flex;align-items:center;justify-content:center}
+.stepbar .tip-icon svg{width:15px;height:15px}
+.stepbar #tipText{margin:0;flex:1;min-width:0;font-size:14px;font-weight:600;line-height:1.4}
+.stepbar .actions{flex:none;margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
+.stepbar .actions button{border:1px solid #c9d4e2;background:#fff;border-radius:999px;padding:3px 11px;font-weight:600;font-size:12.5px;min-height:27px;line-height:1.4}
+.stepbar .actions button:hover{background:#eef5fd}
+.stepbar .actions button.primary{background:#0f6cbd;border-color:#0f6cbd;color:#fff}
+[hidden]{display:none!important}
+
+/* ---------- 畫風示範（左欄） ---------- */
+section.card{margin-top:22px;background:rgba(255,255,255,.97);border-radius:18px;box-shadow:0 10px 30px rgba(0,25,70,.3);padding:24px}
+section.card h2{margin:0 0 4px;font-size:clamp(1.4rem,3vw,1.9rem)}
+section.card .sub{margin:0 0 18px;color:#445;font-size:16px}
+.sidebar section.card{margin-top:0;padding:11px 12px}
+.sidebar section.card h2{font-size:1.12rem}
+.sidebar section.card .sub{margin-bottom:9px;font-size:12.5px;line-height:1.45}
+.style-list{display:flex;flex-direction:column;gap:6px}
+.style-card{flex:none;border:2px solid #e1e8f2;background:#fff;border-radius:10px;padding:6px;text-align:left;display:flex;align-items:center;gap:9px;min-height:44px}
+.style-card:hover{border-color:#9ec7ee}
+.style-card.active{border-color:#0f6cbd;background:#eef5fd}
+.style-card svg{width:66px;flex:none;height:auto;border-radius:6px;display:block}
+.style-card .txt{min-width:0;flex:1}
+.style-card .name{font-size:15px;font-weight:700;display:block;line-height:1.3}
+.style-card .desc{font-size:12px;margin-top:1px;color:#556;display:block;line-height:1.35}
+
+/* ---------- 筆刷選單（照 Win11 真實選單） ---------- */
+.dropdown.brush-menu{min-width:352px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow-y:auto;padding:6px;background:#fbfbfb;border-color:#e2e2e2;border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.24)}
+.dropdown button.brush-item{gap:16px;padding:9px 14px 9px 18px;min-height:54px;font-size:15.5px;border-radius:6px}
+.dropdown button.brush-item:hover{background:#f0f0f0}
+.dropdown button.brush-item.sel{background:#f0f0f0;box-shadow:inset 3px 0 0 #0f6cbd}
+.brush-item .bname{flex:none;width:84px}
+.brush-item svg{flex:1;height:28px;min-width:0}
+
+/* ---------- 下方十個筆刷畫風 ---------- */
+.brush-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.brush-grid .style-card{flex-direction:column;align-items:stretch;gap:7px;padding:8px}
+.brush-grid .style-card svg{width:100%}
+.brush-grid .style-card .name{font-size:16px}
+.step-count{color:#0d5da3;font-weight:700;white-space:nowrap}
+.brush-chip{display:inline-block;margin-top:3px;background:#eef5fd;color:#0d5da3;border:1px solid #b7d6f5;border-radius:999px;padding:0 9px;font-size:12px;font-weight:700;line-height:1.7}
+
+@media (max-width:1240px) and (min-width:1021px){
+ .brush-grid{grid-template-columns:repeat(3,1fr)}
+ .stepbar-main{flex-wrap:wrap;row-gap:5px}
+ .stepbar #tipText{flex:1 1 calc(100% - 95px)}
+}
+@media (max-width:1020px){
+ .main-layout{display:flex;flex-direction:column}
+ .sidebar{display:block;position:static;max-height:none;overflow:visible;padding:0;order:1;width:100%}
+ .style-box{width:100%}
+ .paint-col{order:2;width:100%}
+ .style-list{display:grid;grid-template-columns:1fr 1fr;padding:2px}
+ .stepbar-main{flex-wrap:wrap;row-gap:6px}
+ .stepbar #tipText{flex:1 1 calc(100% - 95px)}
+ .step-drawer{width:97%}
+ .step-btns button{min-height:38px;padding:5px 12px;font-size:13.5px}
+ .step-btns button.close-btn{width:38px}
+ .drawer-collapse{width:44px}
+ .stepbar .actions{margin-left:0}
+ .stepbar .actions button{min-height:36px;padding:5px 12px;font-size:13px}
+ .style-card{flex-direction:column;align-items:stretch;gap:7px}
+ .commandbar{flex-wrap:wrap;min-width:0;justify-content:flex-start}
+ .sliders{top:14px}
+ .vslider input[type=range]{height:104px}
+ .style-card svg{width:100%}
+ .brush-grid{grid-template-columns:repeat(2,1fr)}
+ .workspace{padding:18px 14px 18px 84px}
+}
+@media (max-width:520px){
+ body{padding-left:10px;padding-right:10px}
+ section.card{padding:18px 14px}
+ .style-card .name{font-size:16px}
+ .stepbar #tipText{font-size:14.5px;display:block;overflow:visible}
+ .step-btns{gap:5px}
+ .step-btns button{padding:5px 10px;font-size:13px}
+ .step-btns button.close-btn{width:36px;padding:5px 0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="main-layout">
+<aside class="sidebar">
+  <section class="card style-box" id="styles">
+    <h2>選一種畫風</h2>
+    <p class="sub">點一種畫風，右邊畫布依複雜度分 6～10 步示範，教學步驟從右邊抽屜滑出，按「下一步」跟著看。</p>
+    <div class="style-list" id="styleGrid">
+      <button type="button" class="style-card" data-style="0">
+        <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#bfe8ff"/><path d="M105 78L88 28l52 26zM215 78l17-50-52 26z" fill="#ffb347" stroke="#7a4a12" stroke-width="4" stroke-linejoin="round"/><path d="M112 66L102 42l28 15zM208 66l10-24-28 15z" fill="#f4a7b9"/><circle cx="160" cy="105" r="62" fill="#ffb347" stroke="#7a4a12" stroke-width="4"/><ellipse cx="160" cy="132" rx="30" ry="20" fill="#fff3e0"/><circle cx="136" cy="98" r="7" fill="#222"/><circle cx="184" cy="98" r="7" fill="#222"/><circle cx="138.5" cy="95.5" r="2.4" fill="#fff"/><circle cx="186.5" cy="95.5" r="2.4" fill="#fff"/><path d="M152 122h16l-8 9z" fill="#e56b8c"/><path d="M160 131q0 8-10 8M160 131q0 8 10 8" fill="none" stroke="#7a4a12" stroke-width="3.4" stroke-linecap="round"/><circle cx="112" cy="122" r="10" fill="#f7a8b8" opacity=".75"/><circle cx="208" cy="122" r="10" fill="#f7a8b8" opacity=".75"/><path d="M92 118l-30-5M94 130l-28 6M228 118l30-5M226 130l28 6" stroke="#7a4a12" stroke-width="3" stroke-linecap="round"/></svg>
+        <span class="txt"><span class="name">卡通平塗</span>
+        <span class="desc">先畫輪廓，再填滿大色塊</span></span>
+      </button>
+      <button type="button" class="style-card" data-style="1">
+        <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#fff0f3"/><g fill="#e63946"><rect x="96" y="30" width="32" height="32"/><rect x="128" y="30" width="32" height="32"/><rect x="192" y="30" width="32" height="32"/><rect x="224" y="30" width="32" height="32"/><rect x="80" y="62" width="32" height="32"/><rect x="112" y="62" width="32" height="32"/><rect x="144" y="62" width="32" height="32"/><rect x="176" y="62" width="32" height="32"/><rect x="208" y="62" width="32" height="32"/><rect x="240" y="62" width="32" height="32"/><rect x="96" y="94" width="32" height="32"/><rect x="128" y="94" width="32" height="32"/><rect x="160" y="94" width="32" height="32"/><rect x="192" y="94" width="32" height="32"/><rect x="224" y="94" width="32" height="32"/><rect x="128" y="126" width="32" height="32"/><rect x="160" y="126" width="32" height="32"/><rect x="192" y="126" width="32" height="32"/><rect x="160" y="158" width="32" height="22"/></g><rect x="96" y="46" width="32" height="16" fill="#ffb3c1"/><rect x="112" y="62" width="16" height="32" fill="#ffb3c1"/></svg>
+        <span class="txt"><span class="name">像素藝術</span>
+        <span class="desc">放大畫布，一格一格點</span></span>
+      </button>
+      <button type="button" class="style-card" data-style="2">
+        <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#cfe9ff"/><circle cx="272" cy="40" r="24" fill="#ffd43b"/><rect y="140" width="320" height="40" fill="#69db7c"/><rect x="95" y="85" width="110" height="60" fill="#fff3e0" stroke="#7a4a12" stroke-width="3.5"/><path d="M82 88L150 38l68 50z" fill="#e8590c" stroke="#7a4a12" stroke-width="3.5" stroke-linejoin="round"/><rect x="136" y="108" width="28" height="37" fill="#8a5a2b"/><rect x="106" y="98" width="22" height="22" fill="#a5d8ff" stroke="#7a4a12" stroke-width="3"/><rect x="172" y="98" width="22" height="22" fill="#a5d8ff" stroke="#7a4a12" stroke-width="3"/><circle cx="52" cy="102" r="26" fill="#2f9e44"/><rect x="47" y="120" width="10" height="24" fill="#8a5a2b"/><ellipse cx="238" cy="52" rx="30" ry="15" fill="#fff"/><ellipse cx="262" cy="44" rx="22" ry="13" fill="#fff"/></svg>
+        <span class="txt"><span class="name">幾何圖形</span>
+        <span class="desc">只用圓形、方形、三角形拼</span></span>
+      </button>
+      <button type="button" class="style-card" data-style="3">
+        <svg viewBox="0 0 320 180" aria-hidden="true"><defs><linearGradient id="skyT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4dabf7"/><stop offset="1" stop-color="#d6f0ff"/></linearGradient></defs><rect width="320" height="180" fill="url(#skyT)"/><circle cx="52" cy="42" r="22" fill="#ffd43b"/><ellipse cx="220" cy="40" rx="38" ry="16" fill="#fff"/><ellipse cx="252" cy="32" rx="26" ry="14" fill="#fff"/><path d="M0 145L85 62l55 52 45-66 135 97z" fill="#748ffc"/><path d="M168 66l17-18 16 18-9 6-8-7-8 7z" fill="#fff"/><path d="M0 180v-32q90-26 175-8t145 4v36z" fill="#51cf66"/><path d="M262 150l14-34 14 34z" fill="#2b8a3e"/><path d="M266 132l10-24 10 24z" fill="#37b24d"/><rect x="272" y="148" width="8" height="14" fill="#8a5a2b"/><path d="M110 52q6-7 12 0M128 44q6-7 12 0" fill="none" stroke="#335" stroke-width="2.6" stroke-linecap="round"/></svg>
+        <span class="txt"><span class="name">風景</span>
+        <span class="desc">天空、山、草地分層疊</span></span>
+      </button>
+      <button type="button" class="style-card" data-style="4">
+        <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#eaf6ff"/><g fill="#74c0fc"><circle cx="30" cy="26" r="6"/><circle cx="80" cy="18" r="5"/><circle cx="150" cy="30" r="6"/><circle cx="230" cy="20" r="5"/><circle cx="292" cy="34" r="6"/><circle cx="120" cy="58" r="5"/><circle cx="205" cy="62" r="5"/><circle cx="272" cy="78" r="5"/></g><g fill="#ffd43b"><circle cx="62" cy="62" r="9"/><circle cx="44" cy="50" r="7"/><circle cx="82" cy="48" r="7"/><circle cx="40" cy="74" r="7"/><circle cx="84" cy="76" r="7"/><circle cx="62" cy="86" r="7"/></g><g fill="#ffa94d"><circle cx="58" cy="60" r="5"/><circle cx="72" cy="70" r="5"/></g><g fill="#69db7c"><circle cx="24" cy="140" r="8"/><circle cx="66" cy="152" r="8"/><circle cx="112" cy="142" r="8"/><circle cx="160" cy="156" r="8"/><circle cx="206" cy="144" r="8"/><circle cx="252" cy="158" r="8"/><circle cx="296" cy="146" r="8"/><circle cx="44" cy="168" r="7"/><circle cx="140" cy="170" r="7"/><circle cx="232" cy="170" r="7"/></g><rect x="238" y="104" width="10" height="34" fill="#8a5a2b"/><g fill="#2f9e44"><circle cx="243" cy="82" r="12"/><circle cx="220" cy="96" r="10"/><circle cx="266" cy="96" r="10"/><circle cx="243" cy="104" r="10"/></g><g><circle cx="92" cy="158" r="6" fill="#e63946"/><circle cx="182" cy="150" r="6" fill="#f783ac"/><circle cx="288" cy="166" r="6" fill="#9775fa"/></g></svg>
+        <span class="txt"><span class="name">點描／印象派</span>
+        <span class="desc">不塗滿，用小圓點拼出畫面</span></span>
+      </button>
+      <button type="button" class="style-card" data-style="5">
+        <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#0b1026"/><circle cx="272" cy="38" r="20" fill="#ffe066"/><circle cx="284" cy="32" r="17" fill="#0b1026"/><g fill="#fff"><circle cx="36" cy="30" r="2.6"/><circle cx="96" cy="20" r="2.2"/><circle cx="160" cy="36" r="2.6"/><circle cx="216" cy="22" r="2.2"/><circle cx="60" cy="64" r="2.2"/></g><path d="M118 128c-34-24-52-42-52-62 0-15 11-25 25-25 11 0 21 6 27 15 6-9 16-15 27-15 14 0 25 10 25 25 0 20-18 38-52 62z" fill="none" stroke="#ff4d8d" stroke-width="6" stroke-linejoin="round"/><path d="M238 66l6.5 14 15 2-11 10.5 3 15L238 100l-13.5 7.5 3-15-11-10.5 15-2z" fill="none" stroke="#22d3ee" stroke-width="4.5" stroke-linejoin="round"/><g fill="#141b3d"><rect x="0" y="128" width="52" height="52"/><rect x="58" y="142" width="44" height="38"/><rect x="196" y="136" width="50" height="44"/><rect x="252" y="124" width="68" height="56"/></g><g fill="#22d3ee"><rect x="12" y="140" width="7" height="9"/><rect x="30" y="154" width="7" height="9"/><rect x="70" y="152" width="7" height="9"/><rect x="210" y="148" width="7" height="9"/><rect x="268" y="138" width="7" height="9"/><rect x="292" y="154" width="7" height="9"/></g><path d="M20 168h90M190 172h100" stroke="#ff4d8d" stroke-width="3" stroke-linecap="round" opacity=".65"/></svg>
+        <span class="txt"><span class="name">霓虹夜景</span>
+        <span class="desc">深色背景，亮色線條發光</span></span>
+      </button>
+      <button type="button" class="style-card" data-style="6">
+        <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#fff"/><rect x="10" y="10" width="300" height="160" fill="none" stroke="#111" stroke-width="6"/><g fill="#bbb"><circle cx="36" cy="36" r="3"/><circle cx="58" cy="36" r="3"/><circle cx="36" cy="58" r="3"/><circle cx="58" cy="58" r="3"/><circle cx="264" cy="140" r="3"/><circle cx="286" cy="140" r="3"/><circle cx="264" cy="118" r="3"/></g><circle cx="140" cy="102" r="52" fill="#fff" stroke="#111" stroke-width="5"/><path d="M90 96l-4-44 24 18 6-30 20 24 16-28 14 28 22-22 4 30 22-14-2 40-16-16-18 10-14-14-16 14-18-12-16 14z" fill="#111"/><ellipse cx="120" cy="106" rx="7" ry="11" fill="#111"/><ellipse cx="162" cy="106" rx="7" ry="11" fill="#111"/><circle cx="122.5" cy="102" r="2.6" fill="#fff"/><circle cx="164.5" cy="102" r="2.6" fill="#fff"/><path d="M128 128q13 11 26 0" fill="none" stroke="#111" stroke-width="4.5" stroke-linecap="round"/><ellipse cx="242" cy="52" rx="52" ry="28" fill="#fff" stroke="#111" stroke-width="4.5"/><path d="M214 74l-16 20 30-10z" fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round"/><text x="242" y="61" font-size="24" font-weight="700" text-anchor="middle" fill="#111" font-family="Microsoft JhengHei,sans-serif">加油！</text></svg>
+        <span class="txt"><span class="name">黑白漫畫</span>
+        <span class="desc">只用黑白，加對話框</span></span>
+      </button>
+      <button type="button" class="style-card" data-style="7">
+        <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#e63946"/><circle cx="262" cy="42" r="58" fill="#ffd43b"/><path d="M0 180l70-70 44 44-60 26z" fill="#0f766e"/><path d="M282 132l10 22 24 3-17 16 4 24-21-12-21 12 4-24-17-16 24-3z" fill="#fff"/><text x="34" y="86" font-size="56" font-weight="900" fill="#fff" font-family="Microsoft JhengHei,sans-serif">小畫家</text><text x="38" y="122" font-size="24" font-weight="700" fill="#ffe066" font-family="Microsoft JhengHei,sans-serif">一起來畫畫！</text><path d="M38 136h150" stroke="#fff" stroke-width="6" stroke-linecap="round"/><rect x="8" y="8" width="304" height="164" fill="none" stroke="#fff" stroke-width="5"/></svg>
+        <span class="txt"><span class="name">海報文字</span>
+        <span class="desc">大色塊加大字，遠看也清楚</span></span>
+      </button>
+    </div>
+  </section>
+</aside>
+<div class="paint-col">
+<!-- ============ 小畫家視窗 ============ -->
+<div class="window" id="paintWindow">
+  <div class="titlebar">
+    <span class="appicon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24"><circle cx="10" cy="13.5" r="8.5" fill="#e8f4ff" stroke="#7fb2e5"/><circle cx="6.8" cy="9.5" r="2" fill="#e63946"/><circle cx="12.3" cy="8.3" r="2" fill="#ffb703"/><circle cx="5.8" cy="15" r="2" fill="#22b14c"/><circle cx="10.8" cy="17" r="2" fill="#4361ee"/><path d="M15.5 2.5l6 6-2.4 2.4-6-6z" fill="#8a5a2b"/><path d="M13.1 4.9L10 10l2.6 1.2 3.9-3.9z" fill="#1c7ed6"/></svg>
+    </span>
+    <span class="filename" id="fileName">未命名 - 小畫家</span>
+    <div class="wincontrols" aria-hidden="true">
+      <button tabindex="-1" title="最小化"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 6h10" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button tabindex="-1" title="最大化"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button tabindex="-1" class="close" title="關閉"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.2"/></svg></button>
+    </div>
+  </div>
+
+  <nav class="menubar" aria-label="功能表">
+    <button type="button" data-menu="file">檔案</button>
+    <button type="button" data-menu="edit">編輯</button>
+    <button type="button" data-menu="view">檢視</button>
+    <span class="menu-sep"></span>
+    <button type="button" class="iconbtn" id="mbSave" title="儲存" aria-label="儲存">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.6"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg>
+    </button>
+    <button type="button" class="iconbtn" id="mbExport" title="另存新檔" aria-label="另存新檔">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H5v14h14v-5"/><path d="M14 4h6v6M20 4l-7.5 7.5"/></svg>
+    </button>
+    <span class="menu-sep"></span>
+    <button type="button" class="iconbtn" id="mbUndo" title="復原" aria-label="復原">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.7" stroke-linecap="round"><path d="M8 6L4 10l4 4"/><path d="M4 10h9a6 6 0 016 6v1"/></svg>
+    </button>
+    <button type="button" class="iconbtn" id="mbRedo" title="重做" aria-label="重做">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.7" stroke-linecap="round"><path d="M16 6l4 4-4 4"/><path d="M20 10h-9a6 6 0 00-6 6v1"/></svg>
+    </button>
+    <div class="menu-right">
+      <button type="button" class="iconbtn" data-tip="feedback" title="意見反應" aria-label="意見反應">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.6" stroke-linejoin="round"><path d="M4 10v4l11 5V5z"/><path d="M7 14v5a2 2 0 004 0v-3.4M18 9a4 4 0 010 6"/></svg>
+      </button>
+      <button type="button" class="iconbtn" data-tip="account" title="帳戶" aria-label="帳戶">
+        <svg width="21" height="21" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e5e5e5"/><circle cx="12" cy="9.5" r="3.4" fill="#8a8a8a"/><path d="M5.5 19a7 7 0 0113 0z" fill="#8a8a8a"/></svg>
+      </button>
+      <button type="button" class="iconbtn" data-tip="settings" title="設定" aria-label="設定">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.5" stroke-linejoin="round"><path d="M10.2 3h3.6l.5 2.7c.6.25 1.2.6 1.7 1L18.5 5.6l1.8 3.1-2.1 1.8c.1.5.1 1 0 1.5l2.1 1.8-1.8 3.1-2.5-1.1c-.5.4-1.1.75-1.7 1L13.8 21h-3.6l-.5-2.7c-.6-.25-1.2-.6-1.7-1L5.5 18.4 3.7 15.3l2.1-1.8a7.6 7.6 0 010-1.5L3.7 10.2l1.8-3.1L8 8.2c.5-.4 1.1-.75 1.7-1z"/><circle cx="12" cy="12" r="3.1"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <div class="commandbar-wrap">
+  <div class="commandbar" role="toolbar" aria-label="小畫家工具列">
+    <div class="group">
+      <div class="gbody">
+        <button type="button" class="bigbtn" data-tool="select" aria-label="選取項目">
+          <svg width="27" height="27" viewBox="0 0 32 32"><rect x="6" y="6" width="20" height="20" fill="none" stroke="#444" stroke-width="1.7" stroke-dasharray="4 3.4"/></svg>
+          <span class="chev">▾</span>
+        </button>
+      </div>
+      <div class="grouplabel">選取項目</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="imggrid">
+          <button type="button" class="imgbtn" id="cropBtn" title="裁剪" aria-label="裁剪">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.7" stroke-linecap="round"><path d="M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14"/></svg>
+          </button>
+          <button type="button" class="imgbtn" id="rotateBtn" title="旋轉" aria-label="旋轉">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1c7ed6" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 11-2.3-5.6"/><path d="M20 3v5h-5" stroke-linejoin="round"/></svg><span>▾</span>
+          </button>
+          <button type="button" class="imgbtn" id="removeBgBtn" title="移除背景" aria-label="移除背景">
+            <svg width="22" height="22" viewBox="0 0 24 24"><g fill="#c9c9c9"><rect x="3" y="3" width="4.5" height="4.5"/><rect x="12" y="3" width="4.5" height="4.5"/><rect x="7.5" y="7.5" width="4.5" height="4.5"/><rect x="16.5" y="7.5" width="4.5" height="4.5"/><rect x="3" y="12" width="4.5" height="4.5"/><rect x="12" y="12" width="4.5" height="4.5"/><rect x="7.5" y="16.5" width="4.5" height="4.5"/><rect x="16.5" y="16.5" width="4.5" height="4.5"/></g><rect x="3" y="3" width="18" height="18" fill="none" stroke="#999"/></svg>
+          </button>
+          <button type="button" class="imgbtn" id="flipBtn" title="翻轉" aria-label="翻轉">
+            <svg width="21" height="21" viewBox="0 0 24 24"><path d="M11 5L4 12l7 7z" fill="#1c7ed6"/><path d="M13 5l7 7-7 7z" fill="none" stroke="#444" stroke-width="1.6" stroke-linejoin="round"/></svg><span>▾</span>
+          </button>
+        </div>
+        <button type="button" class="imgbtn" id="resizeBtn" title="調整大小" aria-label="調整大小" style="width:28px;height:53px">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1c7ed6" stroke-width="1.6"><rect x="3" y="6" width="15" height="14" stroke-dasharray="3.2 2.6"/><circle cx="8" cy="10.5" r="1.6" fill="#1c7ed6" stroke="none"/><path d="M4.5 18.5l4.5-4.5 3 3 2.5-2.5 2.5 2.5" stroke-linejoin="round"/><path d="M15 3.5h5.5V9M20.5 3.5L15 9" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="grouplabel">影像</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="toolgrid">
+          <button type="button" class="toolbtn selected" data-tool="pencil" aria-label="鉛筆" title="鉛筆">
+            <svg width="23" height="23" viewBox="0 0 32 32"><path d="M21 4l7 7L13 26l-8 2 2-8z" fill="#ffc83d" stroke="#d99a06"/><path d="M21 4l7 7-3 3-7-7z" fill="#f4a7b9"/><path d="M7 23l-2 5 5-2z" fill="#f2d5a7"/><path d="M5.8 26.2L5 28l1.8-.8z" fill="#333"/></svg>
+          </button>
+          <button type="button" class="toolbtn" data-tool="fill" aria-label="填滿" title="填滿">
+            <svg width="23" height="23" viewBox="0 0 32 32"><path d="M5 16l10-10 9 9-10 10z" fill="#eef3f8" stroke="#7d8ea3" stroke-width="1.6" stroke-linejoin="round"/><path d="M5 16l4.5 4.5L23 7" fill="#74c0fc"/><path d="M17 22c0 3.2-2.2 4.6-2.2 6.4a2.2 2.2 0 104.4 0C19.2 26.6 17 25.2 17 22z" fill="#1c7ed6"/></svg>
+          </button>
+          <button type="button" class="toolbtn" data-tool="text" aria-label="文字" title="文字">
+            <svg width="23" height="23" viewBox="0 0 32 32"><text x="8" y="25" font-size="24" font-weight="600" fill="#1b1b1b" font-family="Segoe UI,sans-serif">A</text></svg>
+          </button>
+          <button type="button" class="toolbtn" data-tool="eraser" aria-label="橡皮擦" title="橡皮擦">
+            <svg width="23" height="23" viewBox="0 0 32 32"><path d="M20 5l7 7-12 12H8l-4-4z" fill="#f4a7b9" stroke="#d97b96"/><path d="M20 5l7 7-4.5 4.5-7-7z" fill="#fff" stroke="#d97b96"/><path d="M4 28h24" stroke="#9aa5b1" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" class="toolbtn" data-tool="picker" aria-label="色彩選擇器" title="色彩選擇器">
+            <svg width="23" height="23" viewBox="0 0 32 32"><path d="M21 4l7 7-3.5 1L20 7.5z" fill="#d7dee8" stroke="#7d8ea3" stroke-linejoin="round"/><path d="M18.5 9L23 13.5 11.5 25l-6.5 2 2-6.5z" fill="#f4f7fa" stroke="#7d8ea3" stroke-linejoin="round"/><path d="M7 20.5L5 27l6.5-2z" fill="#1c7ed6"/></svg>
+          </button>
+          <button type="button" class="toolbtn" data-tool="magnifier" aria-label="放大鏡" title="放大鏡">
+            <svg width="23" height="23" viewBox="0 0 32 32"><circle cx="13" cy="13" r="8.5" fill="rgba(160,210,255,.25)" stroke="#555" stroke-width="2.2"/><path d="M13 9v8M9 13h8" stroke="#555" stroke-width="2" stroke-linecap="round"/><path d="M19.5 19.5L28 28" stroke="#444" stroke-width="3.4" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="grouplabel">工具</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button type="button" class="bigbtn" id="brushBtn" data-tool="brush" aria-label="筆刷" title="筆刷">
+          <svg width="26" height="26" viewBox="0 0 32 32"><path d="M11 3h10l-1.4 10.5h-7.2z" fill="#e9edf2" stroke="#555" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.4 5v6.5M16 5v7M18.6 5v6.5" stroke="#9aa5b1" stroke-width="1.3"/><path d="M12.4 13.5h7.2c.2 5.2-1.7 9-3.6 13-1.9-4-3.8-7.8-3.6-13z" fill="#6f6f6f" stroke="#444" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          <span class="chev">▾</span>
+        </button>
+      </div>
+      <div class="grouplabel" id="brushLabel">筆刷</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="shapewrap" id="shapeGroup" data-tool="shape">
+          <div class="shapegrid" id="shapeGrid" aria-label="形狀"></div>
+          <div class="shape-opts">
+            <button type="button" id="outlineBtn" class="on" title="外框（色彩 1）" aria-label="外框">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.7" stroke-linejoin="round"><path d="M8 5h11l-3.5 13H4.5z"/></svg><span>▾</span>
+            </button>
+            <button type="button" id="fillShapeBtn" class="on" title="填滿（色彩 2）" aria-label="形狀填滿">
+              <svg width="19" height="19" viewBox="0 0 24 24"><path d="M4 10l7-7 6 6-7 7z" fill="#eef3f8" stroke="#7d8ea3" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 10l3 3L16 4" fill="#74c0fc"/><path d="M13.5 16c0 2.3-1.6 3.3-1.6 4.6a1.6 1.6 0 103.2 0c0-1.3-1.6-2.3-1.6-4.6z" fill="#1c7ed6"/></svg><span>▾</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="grouplabel">形狀</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="colors">
+          <div class="color-stack">
+            <button type="button" class="color-slot active" id="slot1" aria-label="色彩 1" title="色彩 1">
+              <span class="sw" id="sw1" style="background:#000000"></span>
+            </button>
+            <button type="button" class="color-slot" id="slot2" aria-label="色彩 2" title="色彩 2">
+              <span class="sw" id="sw2" style="background:#ffffff"></span>
+            </button>
+          </div>
+          <div class="palette" id="palette" aria-label="色盤"></div>
+          <button type="button" class="bigbtn" id="editColorBtn" aria-label="編輯色彩" title="編輯色彩" style="min-width:32px">
+            <span class="rainbow-ring"><span class="rainbow-plus">+</span></span>
+          </button>
+        </div>
+      </div>
+      <div class="grouplabel">色彩</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button type="button" class="bigbtn" id="copilotBtn" aria-label="Copilot" title="Copilot">
+          <svg width="29" height="29" viewBox="0 0 32 32">
+            <path d="M9 6c6-3 13 0 15 6-5 2-11 1-15-3z" fill="#f7b500" opacity=".92"/>
+            <path d="M25 10c3 6 1 13-5 16-2-5-1-11 3-15z" fill="#e56b8c" opacity=".92"/>
+            <path d="M22 27c-6 3-13 0-15-6 5-2 11-1 15 3z" fill="#2a9d8f" opacity=".92"/>
+            <path d="M6 23C3 17 5 10 11 7c2 5 1 11-3 15z" fill="#4361ee" opacity=".92"/>
+          </svg>
+          <span class="chev">▾</span>
+        </button>
+      </div>
+      <div class="grouplabel">Copilot</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button type="button" class="bigbtn" id="layersBtn" aria-label="圖層" title="圖層">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="#444" stroke-width="1.8" stroke-linejoin="round"><path d="M16 4l12 6-12 6L4 10z"/><path d="M5 16.5l11 5.5 11-5.5M5 22.5L16 28l11-5.5"/></svg>
+        </button>
+      </div>
+      <div class="grouplabel">圖層</div>
+    </div>
+    <button type="button" class="ribbon-chev" id="ribbonChev" aria-label="工具列顯示選項" title="工具列顯示選項">▾</button>
+  </div>
+  </div>
+
+  <!-- 教學步驟抽屜：點範例時從右滑出，覆蓋標題列／功能表／工具列，不蓋畫布 -->
+  <aside class="step-drawer" id="stepDrawer" aria-hidden="true" aria-label="教學步驟">
+    <div class="drawer-main">
+      <div class="drawer-top">
+        <span class="step-badge" id="stepBadge">第 1/6 步</span>
+        <span class="tool-now" id="toolNow"><span class="tool-now-icon" id="toolNowIcon" aria-hidden="true"></span><span id="toolNowText">目前工具：鉛筆</span><span class="tool-now-colors" aria-hidden="true"><span class="c-dot" id="toolDot1" title="色彩 1"></span><span class="c-dot small" id="toolDot2" title="色彩 2"></span></span></span>
+      </div>
+      <p id="stepText"></p>
+      <p class="student-task" id="studentTask" hidden></p>
+      <p class="drawer-finish" id="drawerFinish" hidden>示範完成！按右邊「收回 ›」看完整工具區，或按「重新開始」再看一次。</p>
+      <div class="step-btns" id="stepBtns">
+        <button type="button" id="stepPrev">上一步</button>
+        <button type="button" id="stepNext" class="primary">下一步</button>
+        <button type="button" id="stepAuto">自動播放</button>
+        <button type="button" id="stepRestart">重新開始</button>
+        <button type="button" id="stepEnd" class="close-btn" aria-label="結束示範" title="結束示範">×</button>
+      </div>
+    </div>
+    <button type="button" class="drawer-collapse" id="drawerCollapse" aria-label="收回教學步驟抽屜" title="收回抽屜">
+      <span>收回</span><span class="chev-r" aria-hidden="true">›</span>
+    </button>
+  </aside>
+  <button type="button" class="drawer-handle" id="drawerHandle" hidden aria-label="拉出教學步驟抽屜" title="拉出教學步驟">
+    <span class="chev-l" aria-hidden="true">‹</span><span class="handle-text">教學步驟</span>
+  </button>
+
+  <div class="workspace-wrap">
+    <div class="sliders">
+      <div class="vslider" title="大小">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-linecap="round"><path d="M2.5 6.5c3-2 6 2 9.5 0s6.5-2 9.5 0" stroke-width="1.4"/><path d="M2.5 12c3-2 6 2 9.5 0s6.5-2 9.5 0" stroke-width="2.4"/><path d="M2.5 17.5c3-2 6 2 9.5 0s6.5-2 9.5 0" stroke-width="3.6"/></svg>
+        <input type="range" id="sizeRange" min="1" max="30" value="5" step="1" aria-label="大小">
+      </div>
+      <div class="vslider" title="透明度">
+        <svg width="17" height="17" viewBox="0 0 24 24"><path d="M12 3c3.5 4.5 6 8 6 11a6 6 0 11-12 0c0-3 2.5-6.5 6-11z" fill="none" stroke="#555" stroke-width="1.6"/><path d="M12 3c3.5 4.5 6 8 6 11a6 6 0 01-6 6z" fill="#666"/></svg>
+        <input type="range" id="opacityRange" min="10" max="100" value="100" step="5" aria-label="透明度">
+      </div>
+    </div>
+    <div class="layers-panel" id="layersPanel" hidden>
+      <h3>圖層<button type="button" id="layersClose" aria-label="關閉圖層面板">×</button></h3>
+      <div id="layerList"></div>
+      <div class="layers-foot">
+        <button type="button" id="layerAdd">＋ 新增圖層</button>
+        <button type="button" id="layerDelete">刪除目前圖層</button>
+      </div>
+      <p class="layers-note">示範畫在「示範圖層」，手繪的圖層不會被蓋掉；點眼睛可以隱藏圖層，點名稱切換目前圖層。</p>
+    </div>
+    <div class="workspace" id="workspace">
+      <div class="canvas-holder" id="canvasHolder">
+        <canvas id="underBoard" class="layer-canvas" width="1200" height="675" aria-hidden="true"></canvas>
+        <canvas id="board" width="1200" height="675" aria-label="畫布，可以直接用滑鼠或手指畫畫"></canvas>
+        <canvas id="overBoard" class="layer-canvas" width="1200" height="675" aria-hidden="true"></canvas>
+        <span class="handle" style="top:-4px;left:-4px"></span>
+        <span class="handle" style="top:-4px;left:calc(50% - 4px)"></span>
+        <span class="handle" style="top:-4px;right:-4px"></span>
+        <span class="handle" style="top:calc(50% - 4px);left:-4px"></span>
+        <span class="handle" style="top:calc(50% - 4px);right:-4px"></span>
+        <span class="handle" style="bottom:-4px;left:-4px"></span>
+        <span class="handle" style="bottom:-4px;left:calc(50% - 4px)"></span>
+        <span class="handle" style="bottom:-4px;right:-4px"></span>
+        <div class="marquee" id="marquee"></div>
+        <input class="text-input" id="textInput" type="text" placeholder="輸入文字，按 Enter" aria-label="輸入文字">
+      </div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span class="sb-item">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" stroke="#444" stroke-width="1.4"><path d="M6 3l13 9-7.5 1.5L8 21z"/></svg>
+      <span id="cursorPos">—, —像素</span>
+    </span>
+    <span class="sb-item" title="選取範圍大小">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.6" stroke-dasharray="3.4 2.8"><rect x="4" y="4" width="16" height="16"/></svg>
+      <span id="selSize">—</span>
+    </span>
+    <span class="sb-item">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.6"><rect x="4" y="5" width="16" height="14"/></svg>
+      <span id="canvasSize">1200 × 675像素</span>
+    </span>
+    <span class="spacer"></span>
+    <div class="zoomctl">
+      <button type="button" id="fitBtn" title="符合視窗" aria-label="符合視窗">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.7" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <button type="button" class="zoom-box" id="zoomBoxBtn" aria-label="縮放比例"><span id="zoomPct">70%</span><span>▾</span></button>
+      <button type="button" id="zoomOut" aria-label="縮小">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M7.5 10h5"/></svg>
+      </button>
+      <input type="range" id="zoomRange" min="50" max="200" value="70" step="5" aria-label="縮放">
+      <button type="button" id="zoomIn" aria-label="放大">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M10 7.5v5M7.5 10h5"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 小畫家下方細列：工具提示＋復原／存檔（教學步驟在右上抽屜） -->
+<div class="stepbar" id="stepBar">
+  <div class="stepbar-main">
+    <span class="tip-icon" id="tipIcon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1.1 2.1h4.8c.1-.9.5-1.6 1.1-2.1A6 6 0 0012 3z" fill="#ffb703"/><path d="M9.6 19h4.8M10.4 21.4h3.2" stroke="#8a6100" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </span>
+    <p id="tipText">選左邊或下方一種畫風開始示範，教學步驟會從右邊抽屜滑出來；或點小畫家的工具看一句教學提示，畫布可以直接畫。</p>
+    <div class="actions">
+      <button type="button" id="undoBtn">復原</button>
+      <button type="button" id="redoBtn">重做</button>
+      <button type="button" id="clearBtn">清除畫布</button>
+      <button type="button" id="uploadBtn">上傳圖</button>
+      <button type="button" id="saveBtn" class="primary">存成 PNG</button>
+    </div>
+  </div>
+</div>
+
+</div>
+</div>
+
+<!-- ============ 十個筆刷畫風 ============ -->
+<section class="card" id="brushStyles">
+  <h2>筆刷畫風：十種畫法</h2>
+  <p class="sub">每一種都用不同的筆刷。點卡片，上方小畫家畫布依複雜度分 6～10 步示範，步驟會寫明換哪種筆刷；最後一張是同一張圖用遍不同筆刷，讓學生對照效果。</p>
+  <div class="brush-grid">
+    <button type="button" class="style-card" data-style="8">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#eaf6ff"/><ellipse cx="70" cy="42" rx="58" ry="30" fill="#ffd43b" opacity=".55"/><path d="M0 128q80-38 160-14t160 6v60H0z" fill="#69db7c" opacity=".55"/><path d="M0 150q90-30 180-10t140 4v36H0z" fill="#37b24d" opacity=".45"/><g opacity=".8"><circle cx="70" cy="118" r="17" fill="#f783ac"/><circle cx="150" cy="136" r="15" fill="#9775fa"/><circle cx="232" cy="120" r="17" fill="#e63946"/><circle cx="282" cy="142" r="13" fill="#ffa94d"/></g><g fill="#fff3bf"><circle cx="70" cy="118" r="6"/><circle cx="150" cy="136" r="5"/><circle cx="232" cy="120" r="6"/><circle cx="282" cy="142" r="5"/></g><path d="M70 135v26M150 151v18M232 137v24" stroke="#2f9e44" stroke-width="5" stroke-linecap="round" opacity=".7"/></svg>
+      <span class="txt"><span class="name">水彩花園</span><span class="brush-chip">水彩筆刷</span>
+      <span class="desc">半透明暈染，顏色疊出層次</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="9">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#5b3a5e"/><path d="M0 34h320M0 66h320" stroke="#7a4a72" stroke-width="16"/><rect y="132" width="320" height="48" fill="#8a5a2b"/><path d="M0 146h320M0 164h320" stroke="#6e4520" stroke-width="7"/><path d="M138 132c-14-26-8-48 6-60h32c14 12 20 34 6 60z" fill="#1c7ed6"/><path d="M146 84c-6 14-4 30 4 44" stroke="#a5d8ff" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="96" cy="116" r="24" fill="#e63946"/><circle cx="228" cy="118" r="23" fill="#ff922b"/><path d="M84 104q8-8 18-6M216 106q8-8 18-6" stroke="#ffd8a8" stroke-width="7" fill="none" stroke-linecap="round"/></svg>
+      <span class="txt"><span class="name">油畫靜物</span><span class="brush-chip">油畫筆刷</span>
+      <span class="desc">厚重筆觸，一筆一筆堆顏色</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="10">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#fffdf2"/><circle cx="52" cy="44" r="24" fill="none" stroke="#ffb703" stroke-width="7" stroke-dasharray="5 4"/><path d="M52 6v12M52 70v12M14 44h12M78 44h12M25 17l8 8M71 63l8 8" stroke="#ffb703" stroke-width="6" stroke-linecap="round" stroke-dasharray="4 3"/><path d="M120 92l52-40 52 40" fill="none" stroke="#e63946" stroke-width="8" stroke-linecap="round" stroke-dasharray="6 4"/><rect x="134" y="90" width="76" height="56" fill="none" stroke="#4361ee" stroke-width="7" stroke-dasharray="6 4"/><rect x="160" y="112" width="24" height="34" fill="none" stroke="#8a5a2b" stroke-width="6" stroke-dasharray="5 3"/><path d="M8 162l14-14 12 14 14-16 12 16 14-14 12 14 14-16 12 16 14-14 12 14 14-16 12 16 14-14 12 14 14-16 12 16 14-14 12 14" fill="none" stroke="#37b24d" stroke-width="6" stroke-linecap="round" stroke-dasharray="5 3"/><path d="M238 78a44 44 0 0188 0M250 78a32 32 0 0164 0" fill="none" stroke="#9775fa" stroke-width="7" stroke-dasharray="6 4"/></svg>
+      <span class="txt"><span class="name">蠟筆塗鴉</span><span class="brush-chip">蠟筆</span>
+      <span class="desc">顆粒感線條，畫草地和塗鴉</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="11">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#0b1026"/><g fill="#9775fa" opacity=".8"><circle cx="90" cy="70" r="4"/><circle cx="112" cy="54" r="3"/><circle cx="70" cy="92" r="3"/><circle cx="130" cy="82" r="4"/><circle cx="100" cy="104" r="3"/><circle cx="146" cy="60" r="2.6"/><circle cx="58" cy="60" r="2.6"/></g><g fill="#22d3ee" opacity=".8"><circle cx="210" cy="52" r="3.4"/><circle cx="234" cy="70" r="2.6"/><circle cx="188" cy="76" r="2.6"/><circle cx="250" cy="44" r="3"/></g><g fill="#fff"><circle cx="36" cy="30" r="2.6"/><circle cx="170" cy="26" r="2.4"/><circle cx="286" cy="96" r="2.6"/><circle cx="52" cy="138" r="2.4"/><circle cx="150" cy="150" r="2.6"/></g><circle cx="238" cy="122" r="30" fill="#f783ac"/><ellipse cx="238" cy="122" rx="52" ry="13" fill="none" stroke="#ffd43b" stroke-width="6" transform="rotate(-14 238 122)"/><circle cx="228" cy="112" r="7" fill="#ffd6e7"/></svg>
+      <span class="txt"><span class="name">噴槍星空</span><span class="brush-chip">噴槍</span>
+      <span class="desc">霧狀散點，噴出星雲和星星</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="12">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#f7f3e8"/><path d="M96 180c2-52 2-104-2-158" stroke="#2b8a3e" stroke-width="15" fill="none" stroke-linecap="round"/><path d="M150 180c0-44 0-88-3-130" stroke="#37b24d" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M82 118h26M82 66h25M138 104h22M138 58h21" stroke="#1e5c2a" stroke-width="6" stroke-linecap="round"/><g fill="#2f9e44"><path d="M96 44q44-26 76-20-28 22-76 20z"/><path d="M98 84q48-14 78-2-34 16-78 2z"/><path d="M94 60q-40-24-70-18 26 20 70 18z"/><path d="M148 52q40-28 72-24-26 24-72 24z"/><path d="M150 96q42-10 68 2-30 14-68-2z"/></g><rect x="262" y="128" width="34" height="34" rx="5" fill="#c92a2a"/><text x="279" y="154" font-size="22" font-weight="700" text-anchor="middle" fill="#fff" font-family="Microsoft JhengHei,sans-serif">竹</text></svg>
+      <span class="txt"><span class="name">毛筆竹子</span><span class="brush-chip">毛筆</span>
+      <span class="desc">粗細變化，葉子一筆拉尖</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="13">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#eef4f1"/><circle cx="262" cy="42" r="22" fill="#e8590c" opacity=".85"/><path d="M-6 138L84 52l52 58 44-74 66 78 80-52v118H-6z" fill="#5c7c6e" opacity=".9"/><path d="M-6 138L84 52l52 58 44-74 66 78 80-52" fill="none" stroke="#234236" stroke-width="5" stroke-linejoin="round"/><path d="M0 156q60-14 120-4t120 2 80-6" fill="none" stroke="#74c0fc" stroke-width="9" stroke-linecap="round" opacity=".8"/><path d="M52 150l16-40 16 40M58 128l10-26 10 26" stroke="#1e5c2a" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 44q7-8 14 0M172 34q7-8 14 0" fill="none" stroke="#234236" stroke-width="3.4" stroke-linecap="round"/></svg>
+      <span class="txt"><span class="name">毛筆刷山水</span><span class="brush-chip">毛筆刷</span>
+      <span class="desc">兩頭尖的線，勾山形和流水</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="14">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#fff"/><path d="M0 30h320M0 62h320" stroke="#ffe066" stroke-width="24" opacity=".75"/><path d="M0 148h320" stroke="#a5d8ff" stroke-width="26" opacity=".8"/><circle cx="272" cy="104" r="34" fill="#ff8787" opacity=".8"/><text x="30" y="82" font-size="54" font-weight="900" fill="#1b1b1b" font-family="Microsoft JhengHei,sans-serif">運動會</text><path d="M32 104h196" stroke="#e63946" stroke-width="13" stroke-linecap="square" opacity=".75"/><text x="34" y="142" font-size="25" font-weight="700" fill="#1c7ed6" font-family="Microsoft JhengHei,sans-serif">一起加油！</text></svg>
+      <span class="txt"><span class="name">標記海報</span><span class="brush-chip">標記</span>
+      <span class="desc">半透明粗線，疊色做螢光標題</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="15">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#fdfdfa"/><path d="M160 58c-26-20-74-6-78 36-4 44 40 72 78 66 38 6 82-22 78-66-4-42-52-56-78-36z" fill="none" stroke="#555" stroke-width="3.4"/><path d="M160 58c2-16 10-26 24-32" fill="none" stroke="#555" stroke-width="4" stroke-linecap="round"/><path d="M162 44q30-20 52-8-14 22-52 8z" fill="none" stroke="#777" stroke-width="3"/><g stroke="#999" stroke-width="2.6" stroke-linecap="round"><path d="M196 76l26 22M192 96l34 26M190 118l32 22M188 140l24 14M104 84l-14 20M100 108l-12 18"/></g><ellipse cx="160" cy="168" rx="72" ry="8" fill="#ddd"/><path d="M118 86q-16 22-8 48" fill="none" stroke="#ccc" stroke-width="9" stroke-linecap="round"/></svg>
+      <span class="txt"><span class="name">鉛筆素描</span><span class="brush-chip">模擬鉛筆</span>
+      <span class="desc">細灰線打稿，斜線排陰影</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="16">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#fff4e6"/><circle cx="104" cy="52" r="30" fill="#b07d4f"/><circle cx="216" cy="52" r="30" fill="#b07d4f"/><circle cx="104" cy="52" r="15" fill="#e8c39a"/><circle cx="216" cy="52" r="15" fill="#e8c39a"/><circle cx="160" cy="104" r="66" fill="#c98d54"/><ellipse cx="160" cy="128" rx="34" ry="25" fill="#f3ddc0"/><circle cx="134" cy="96" r="8" fill="#222"/><circle cx="186" cy="96" r="8" fill="#222"/><ellipse cx="160" cy="118" rx="11" ry="8" fill="#5b3a10"/><path d="M160 126q0 10-12 10M160 126q0 10 12 10" fill="none" stroke="#5b3a10" stroke-width="4" stroke-linecap="round"/><circle cx="112" cy="122" r="11" fill="#f7a8b8" opacity=".8"/><circle cx="208" cy="122" r="11" fill="#f7a8b8" opacity=".8"/></svg>
+      <span class="txt"><span class="name">筆刷小熊</span><span class="brush-chip">筆刷</span>
+      <span class="desc">圓潤滑順，塗大面積最快</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="17">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#d6f0ff"/><circle cx="52" cy="40" r="24" fill="#ffd43b" opacity=".8"/><path d="M0 132L96 56l58 52 52-66 114 90z" fill="#748ffc"/><path d="M188 66l18-24 18 24-10 7-8-8-9 8z" fill="#fff"/><path d="M0 180v-34q90-24 170-8t150 2v40z" fill="#51cf66"/><path d="M0 158l16-12 14 12 16-14 14 14 16-12 14 12" fill="none" stroke="#2f9e44" stroke-width="6" stroke-dasharray="5 3" stroke-linecap="round"/><path d="M258 148c2-30 2-58-2-86" stroke="#5b3a10" stroke-width="10" fill="none" stroke-linecap="round"/><g fill="#f783ac"><circle cx="256" cy="52" r="24" opacity=".85"/><circle cx="228" cy="68" r="17" opacity=".8"/><circle cx="284" cy="68" r="17" opacity=".8"/></g><path d="M24 24h110" stroke="#ffe066" stroke-width="17" opacity=".8"/><text x="28" y="31" font-size="21" font-weight="900" fill="#1b1b1b" font-family="Microsoft JhengHei,sans-serif">春天來了</text></svg>
+      <span class="txt"><span class="name">綜合範例</span><span class="brush-chip">全部筆刷</span>
+      <span class="desc">同一張圖，每一步換一種筆刷</span></span>
+    </button>
+  </div>
+</section>
+</div>
+
+<div class="dropdown" id="dropdown" role="menu"></div>
+<input type="file" id="openFile" accept="image/*" style="display:none">
+<input type="color" id="colorPickerInput" style="position:fixed;left:-9999px;top:0" aria-label="自訂色彩">
+<script>
+(function(){
+"use strict";
+var W=1200,H=675;
+var canvas=document.getElementById('board'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+var holder=document.getElementById('canvasHolder'),workspace=document.getElementById('workspace');
+var tipText=document.getElementById('tipText');
+ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+ctx.lineCap='round';ctx.lineJoin='round';
+
+var state={tool:'pencil',brush:'brush',shape:'rect',shapeOutline:true,shapeFill:true,size:5,opacity:1,color1:'#000000',color2:'#ffffff',slot:1,zoom:70};
+var SIZES=[2,4,7,12,20];
+
+var TIPS={
+ paste:'貼上：先複製圖片，再按 Ctrl+V 貼進畫布，教學生把照片貼進來加工。',
+ select:'選取項目：拖曳框住一塊，框好後可直接拖曳搬移，或按 Ctrl+C 複製、Delete 刪除；點小箭頭可全選。',
+ removebg:'移除背景：把和畫布邊緣相連的背景色變透明（原軟體是 AI 去背，本頁用邊緣顏色示範），存 PNG 會保留透明。',
+ pencil:'鉛筆：先讓學生用鉛筆畫草稿，畫錯按 Ctrl+Z 就好。',
+ fill:'填滿：點一下整塊上色，提醒學生輪廓要封閉，不然顏色會漏出去。',
+ text:'文字：點畫布打字，教學生在作品上寫名字和標題。',
+ eraser:'橡皮擦：擦成色彩 2 的顏色（色彩 2 是白色才像擦乾淨）；大錯誤直接 Ctrl+Z 更快。',
+ picker:'色彩選擇器：點畫布上的顏色就能吸起來用，補色時超方便。',
+ magnifier:'放大鏡：點畫布放大檢視，Shift＋點是縮小；教學生放大來畫小細節（Ctrl＋滾輪也可以）。',
+ brush:'筆刷：點下拉箭頭有 9 種筆刷（毛筆刷、毛筆、噴槍、油畫筆刷、蠟筆、標記、模擬鉛筆、水彩筆刷），每種筆觸都不一樣。',
+ shape:'形狀：在形狀格線點一種形狀，拖曳畫出來，按住 Shift 變正圓、正方形；外框用色彩 1、填滿用色彩 2，旁邊兩個小圖示可開關。',
+ layers:'圖層：背景和主角分開畫，改主角不會弄髒背景；示範在「示範圖層」，手繪圖層不會被蓋掉。',
+ thick:'大小：畫布左邊第一條滑桿，往上拉筆觸變粗、往下拉變細。',
+ editcolor:'編輯色彩：色盤沒有的顏色，在這裡自己調。',
+ color:'大圓是色彩 1（畫筆顏色），下方小圓是色彩 2（形狀填滿色）；點色盤換色，第三列空圓圈點一下可存自訂色。',
+ crop:'裁剪：先用選取項目框住要留下的範圍，再點裁剪，多餘部分就切掉。',
+ rotate:'旋轉：把整張圖或選取範圍轉 90 度、180 度。',
+ flip:'翻轉：左右或上下鏡像翻轉，畫對稱圖案很好用。',
+ resize:'調整大小：改整張圖片的像素尺寸，列印或上傳前先縮小。',
+ copilot:'Copilot 是原軟體的 AI 生成圖片功能，需要網路和帳戶；本教學頁不提供 AI 生成，請在真的 Win11 小畫家裡點 Copilot 試。',
+ feedback:'意見反應：原軟體把使用意見送給微軟的地方，本頁不提供，上課時不用點。',
+ account:'帳戶：原軟體登入微軟帳戶的地方，本頁不提供，上課時不用點。',
+ settings:'設定：原軟體小畫家的偏好設定，本頁不提供，上課時不用點。',
+ ribbon:'展開工具列：視窗太窄時，點這裡看完整的工具列。',
+ opacity:'透明度：畫布左邊第二條滑桿，往下拉顏色變淡，適合疊色和陰影。',
+ outline:'外框：形狀外框用色彩 1，點小箭頭選「無外框」或「實線外框」。',
+ fillshape:'填滿：形狀裡面用色彩 2 填滿，點小箭頭選「無填滿」或「填滿（色彩 2）」。'
+};
+function setTip(t){tipText.textContent=t;}
+
+/* ---------- 圖層 ---------- */
+var underBoard=document.getElementById('underBoard'),overBoard=document.getElementById('overBoard');
+function makeLayerCanvas(w,h,fill){
+  var c=document.createElement('canvas');c.width=w;c.height=h;
+  if(fill){var x=c.getContext('2d');x.fillStyle=fill;x.fillRect(0,0,w,h);}
+  return c;
+}
+var layers=[{name:'背景',canvas:makeLayerCanvas(W,H,'#ffffff'),visible:true,dirty:false}];
+var activeLayer=0;
+function syncActiveLayer(){
+  var L=layers[activeLayer];if(!L)return;
+  if(L.canvas.width!==W||L.canvas.height!==H)L.canvas=makeLayerCanvas(W,H);
+  var x=L.canvas.getContext('2d');x.clearRect(0,0,W,H);x.drawImage(canvas,0,0);
+}
+function loadActiveLayer(){
+  ctx.clearRect(0,0,W,H);
+  ctx.drawImage(layers[activeLayer].canvas,0,0);
+  canvas.style.opacity=layers[activeLayer].visible?'1':'0';
+}
+function renderUnderOver(){
+  [[underBoard,0,activeLayer],[overBoard,activeLayer+1,layers.length]].forEach(function(cfg){
+    var c=cfg[0];if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
+    var x=c.getContext('2d');x.clearRect(0,0,W,H);
+    for(var i=cfg[1];i<cfg[2];i++)if(layers[i].visible)x.drawImage(layers[i].canvas,0,0);
+  });
+  canvas.style.opacity=layers[activeLayer].visible?'1':'0';
+}
+function refreshLayers(){renderUnderOver();renderLayerPanel();}
+function switchLayer(i){
+  if(i===activeLayer){refreshLayers();return;}
+  syncActiveLayer();activeLayer=i;loadActiveLayer();refreshLayers();
+  setTip('目前圖層：「'+layers[i].name+'」，接下來畫的都在這一層。');
+}
+function addLayer(name){
+  syncActiveLayer();
+  var L={name:name||('圖層 '+(layers.length+1)),canvas:makeLayerCanvas(W,H),visible:true,dirty:false};
+  layers.splice(activeLayer+1,0,L);activeLayer=activeLayer+1;
+  loadActiveLayer();refreshLayers();
+  return L;
+}
+function deleteActiveLayer(){
+  if(layers.length<=1){setTip('只剩一個圖層，不能再刪了。');return;}
+  pushHistory();
+  var gone=layers[activeLayer].name;
+  layers.splice(activeLayer,1);
+  activeLayer=Math.max(0,activeLayer-1);
+  loadActiveLayer();refreshLayers();
+  setTip('已刪除圖層「'+gone+'」，按 Ctrl+Z 可以復原。');
+}
+function moveLayer(i,dir){
+  var j=i+dir;if(j<0||j>=layers.length)return;
+  syncActiveLayer();
+  var t=layers[i];layers[i]=layers[j];layers[j]=t;
+  if(activeLayer===i)activeLayer=j;else if(activeLayer===j)activeLayer=i;
+  loadActiveLayer();refreshLayers();
+}
+function renderLayerPanel(){
+  var list=document.getElementById('layerList');if(!list)return;
+  list.innerHTML='';
+  for(var i=layers.length-1;i>=0;i--){
+    (function(i){
+      var L=layers[i],row=document.createElement('div');
+      row.className='layer-row'+(i===activeLayer?' active':'');
+      var eye=document.createElement('button');eye.type='button';
+      eye.className='lbtn'+(L.visible?'':' off');
+      eye.innerHTML=L.visible?'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.7"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l16 16M9.9 6.2A9.6 9.6 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 01-3.2 3.6M6 8A16.6 16.6 0 002.5 12S6 18.5 12 18.5c1.2 0 2.3-.3 3.3-.7"/></svg>';
+      eye.title=L.visible?'隱藏圖層':'顯示圖層';eye.setAttribute('aria-label',eye.title+' '+L.name);
+      eye.addEventListener('click',function(){
+        L.visible=!L.visible;refreshLayers();
+        setTip('圖層「'+L.name+'」已'+(L.visible?'顯示':'隱藏')+'。');
+      });
+      var nm=document.createElement('button');nm.type='button';nm.className='lname';
+      nm.textContent=L.name;nm.title='切換到這個圖層';
+      nm.addEventListener('click',function(){switchLayer(i);});
+      var up=document.createElement('button');up.type='button';up.className='lbtn';
+      up.textContent='↑';up.title='上移一層';up.setAttribute('aria-label','上移圖層 '+L.name);
+      up.addEventListener('click',function(){moveLayer(i,1);});
+      var dn=document.createElement('button');dn.type='button';dn.className='lbtn';
+      dn.textContent='↓';dn.title='下移一層';dn.setAttribute('aria-label','下移圖層 '+L.name);
+      dn.addEventListener('click',function(){moveLayer(i,-1);});
+      row.appendChild(eye);row.appendChild(nm);row.appendChild(up);row.appendChild(dn);
+      list.appendChild(row);
+    })(i);
+  }
+}
+function toggleLayersPanel(force){
+  var panel=document.getElementById('layersPanel');
+  var show=(typeof force==='boolean')?force:panel.hidden;
+  panel.hidden=!show;
+  document.getElementById('layersBtn').classList.toggle('selected',show);
+  if(show){renderLayerPanel();setTip(TIPS.layers);}
+}
+document.getElementById('layersBtn').addEventListener('click',function(){toggleLayersPanel();});
+document.getElementById('layersClose').addEventListener('click',function(){toggleLayersPanel(false);});
+document.getElementById('layerAdd').addEventListener('click',function(){
+  pushHistory();var L=addLayer();
+  setTip('新增圖層「'+L.name+'」：在這一層畫，不會弄髒下面的圖層。');
+});
+document.getElementById('layerDelete').addEventListener('click',deleteActiveLayer);
+function markDemoDirty(){
+  var L=layers[activeLayer];
+  if(L&&L.name.indexOf('示範圖層')===0&&!(typeof demo!=='undefined'&&demo&&demo.active))L.dirty=true;
+}
+function ensureDemoLayer(){
+  for(var i=layers.length-1;i>=0;i--){
+    if(layers[i].name.indexOf('示範圖層')===0&&!layers[i].dirty){
+      if(i!==activeLayer)switchLayer(i);
+      return;
+    }
+  }
+  var n=1;layers.forEach(function(L){if(L.name.indexOf('示範圖層')===0)n++;});
+  addLayer(n>1?('示範圖層 '+n):'示範圖層');
+}
+function updateCanvasSizeLabel(){
+  document.getElementById('canvasSize').textContent=W+' × '+H+'像素';
+}
+function transformAll(nw,nh,drawFn){
+  syncActiveLayer();
+  layers.forEach(function(L){
+    var nc=makeLayerCanvas(nw,nh);
+    drawFn(nc.getContext('2d'),L.canvas);
+    L.canvas=nc;
+  });
+  W=nw;H=nh;canvas.width=W;canvas.height=H;
+  underBoard.width=W;underBoard.height=H;overBoard.width=W;overBoard.height=H;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  loadActiveLayer();refreshLayers();updateCanvasSizeLabel();clearSelection();
+}
+
+/* ---------- 選取項目 ---------- */
+var sel=null,selDrag=null,clipboardSel=null;
+function updateMarquee(){
+  var m=document.getElementById('marquee');
+  var ss=document.getElementById('selSize');
+  if(!sel){m.style.display='none';if(ss)ss.textContent='—';return;}
+  var sx=holder.offsetWidth/W,sy=holder.offsetHeight/H;
+  m.style.display='block';
+  m.style.left=(sel.x*sx)+'px';m.style.top=(sel.y*sy)+'px';
+  m.style.width=(sel.w*sx)+'px';m.style.height=(sel.h*sy)+'px';
+  if(ss)ss.textContent=Math.round(sel.w)+' × '+Math.round(sel.h)+'像素';
+}
+function clearSelection(){sel=null;selDrag=null;updateMarquee();}
+function selectionRect(){
+  if(!sel)return null;
+  var x=Math.max(0,Math.round(sel.x)),y=Math.max(0,Math.round(sel.y));
+  var w=Math.min(W-x,Math.round(sel.w)),h=Math.min(H-y,Math.round(sel.h));
+  if(w<2||h<2)return null;
+  return {x:x,y:y,w:w,h:h};
+}
+function liftSelection(){
+  var r=selectionRect();if(!r)return false;
+  pushHistory();
+  var img=makeLayerCanvas(r.w,r.h);
+  img.getContext('2d').drawImage(canvas,r.x,r.y,r.w,r.h,0,0,r.w,r.h);
+  ctx.fillStyle=state.color2;ctx.fillRect(r.x,r.y,r.w,r.h);
+  sel={x:r.x,y:r.y,w:r.w,h:r.h,img:img,base:ctx.getImageData(0,0,W,H),lifted:true};
+  ctx.drawImage(img,sel.x,sel.y);
+  updateMarquee();
+  return true;
+}
+function copySelection(){
+  var r=selectionRect();
+  if(!r){setTip('先用選取項目框住一塊，再按 Ctrl+C 複製。');return;}
+  clipboardSel=makeLayerCanvas(r.w,r.h);
+  if(sel.lifted)clipboardSel.getContext('2d').drawImage(sel.img,0,0);
+  else clipboardSel.getContext('2d').drawImage(canvas,r.x,r.y,r.w,r.h,0,0,r.w,r.h);
+  setTip('已複製選取範圍，按 Ctrl+V 貼上，再拖曳搬到想要的位置。');
+}
+function pasteSelection(){
+  if(!clipboardSel){setTip('還沒有複製的選取範圍，先框選一塊按 Ctrl+C。');return;}
+  pushHistory();
+  clearSelection();
+  var img=makeLayerCanvas(clipboardSel.width,clipboardSel.height);
+  img.getContext('2d').drawImage(clipboardSel,0,0);
+  sel={x:Math.min(40,Math.max(0,W-img.width)),y:Math.min(40,Math.max(0,H-img.height)),
+       w:img.width,h:img.height,img:img,base:ctx.getImageData(0,0,W,H),lifted:true};
+  ctx.drawImage(img,sel.x,sel.y);
+  selectTool('select',true);updateMarquee();
+  setTip('貼上了：拖曳搬移，按 Delete 刪除，點別的工具就固定下來。');
+}
+function deleteSelection(){
+  var r=selectionRect();
+  if(!r){setTip('先用選取項目框住一塊，再按 Delete 刪除。');return;}
+  pushHistory();
+  if(sel.lifted)ctx.putImageData(sel.base,0,0);
+  else{ctx.fillStyle=state.color2;ctx.fillRect(r.x,r.y,r.w,r.h);}
+  clearSelection();syncActiveLayer();
+  setTip('選取範圍已刪除，按 Ctrl+Z 可以復原。');
+}
+function selectAll(){
+  clearSelection();
+  sel={x:0,y:0,w:W,h:H,lifted:false};
+  selectTool('select',true);updateMarquee();
+  setTip('已全選整張畫布：可複製、刪除，或點裁剪只留選取範圍。');
+}
+
+/* ---------- 影像：裁剪 / 旋轉 / 翻轉 / 調整大小 / 移除背景 ---------- */
+function cropToSelection(){
+  var r=selectionRect();
+  if(!r){selectTool('select');setTip(TIPS.crop);return;}
+  pushHistory();
+  transformAll(r.w,r.h,function(c,src){c.drawImage(src,r.x,r.y,r.w,r.h,0,0,r.w,r.h);});
+  setTip('裁剪好了：畫布變成 '+W+' × '+H+'像素，按 Ctrl+Z 可以復原。');
+}
+function rotateCanvas(deg){
+  pushHistory();
+  var ow=W,oh=H;
+  if(deg===180){
+    transformAll(ow,oh,function(c,src){c.translate(ow,oh);c.rotate(Math.PI);c.drawImage(src,0,0);});
+  }else if(deg===90){
+    transformAll(oh,ow,function(c,src){c.translate(oh,0);c.rotate(Math.PI/2);c.drawImage(src,0,0);});
+  }else{
+    transformAll(oh,ow,function(c,src){c.translate(0,ow);c.rotate(-Math.PI/2);c.drawImage(src,0,0);});
+  }
+  setTip('旋轉好了：畫布現在是 '+W+' × '+H+'像素。');
+}
+function flipCanvas(horizontal){
+  pushHistory();
+  var ow=W,oh=H;
+  transformAll(ow,oh,function(c,src){
+    if(horizontal){c.translate(ow,0);c.scale(-1,1);}
+    else{c.translate(0,oh);c.scale(1,-1);}
+    c.drawImage(src,0,0);
+  });
+  setTip(horizontal?'已水平翻轉：左右鏡像，畫對稱圖案很好用。':'已垂直翻轉：上下鏡像。');
+}
+function resizeCanvasTo(nw,nh){
+  nw=Math.max(50,Math.round(nw));nh=Math.max(50,Math.round(nh));
+  pushHistory();
+  transformAll(nw,nh,function(c,src){c.drawImage(src,0,0,nw,nh);});
+  setTip('調整大小好了：畫布變成 '+W+' × '+H+'像素。');
+}
+function layerCoverage(c){
+  var x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data;
+  var hit=0,total=0;
+  for(var i=3;i<d.length;i+=64){total++;if(d[i]>10)hit++;}
+  return total?hit/total:0;
+}
+function removeBackground(){
+  if(layerCoverage(canvas)<0.05){
+    for(var li=layers.length-1;li>=0;li--){
+      if(li!==activeLayer&&layers[li].visible&&layerCoverage(layers[li].canvas)>=0.05){
+        switchLayer(li);break;
+      }
+    }
+  }
+  pushHistory();markDemoDirty();
+  var img=ctx.getImageData(0,0,W,H),d=img.data;
+  function px(x,y){var i=(y*W+x)*4;return [d[i],d[i+1],d[i+2]];}
+  var corners=[px(0,0),px(W-1,0),px(0,H-1),px(W-1,H-1)];
+  function nearBg(x,y){
+    var i=(y*W+x)*4;
+    if(d[i+3]===0)return false;
+    for(var k=0;k<4;k++){
+      var dr=d[i]-corners[k][0],dg=d[i+1]-corners[k][1],db=d[i+2]-corners[k][2];
+      if(dr*dr+dg*dg+db*db<48*48)return true;
+    }
+    return false;
+  }
+  var seen=new Uint8Array(W*H),stack=[],count=0,x,y;
+  for(x=0;x<W;x++){stack.push([x,0]);stack.push([x,H-1]);}
+  for(y=0;y<H;y++){stack.push([0,y]);stack.push([W-1,y]);}
+  while(stack.length){
+    var p=stack.pop();x=p[0];y=p[1];
+    if(x<0||y<0||x>=W||y>=H)continue;
+    var idx=y*W+x;if(seen[idx])continue;seen[idx]=1;
+    if(!nearBg(x,y))continue;
+    d[idx*4+3]=0;count++;
+    stack.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
+  }
+  ctx.putImageData(img,0,0);syncActiveLayer();
+  if(count<50)setTip('移除背景：邊緣顏色不夠單純，幾乎沒有去掉。原軟體用 AI 去背，效果會更好；本頁先把背景塗成單色再試。');
+  else setTip('移除背景好了：和邊緣相連的背景已變透明（棋盤格處），存成 PNG 會保留透明；按 Ctrl+Z 復原。');
+}
+
+
+/* ---------- 色盤 ---------- */
+var PALETTE=['#000000','#7f7f7f','#880015','#ed1c24','#ff7f27','#fff200','#22b14c','#00a2e8','#3f48cc','#a349a4',
+'#ffffff','#c3c3c3','#b97a57','#ffaec9','#ffc90e','#efe4b0','#b5e61d','#99d9ea','#7092be','#c8bfe7'];
+var paletteEl=document.getElementById('palette');
+PALETTE.forEach(function(c){
+  var b=document.createElement('button');b.type='button';b.style.background=c;
+  b.setAttribute('aria-label','顏色 '+c);b.title=c;
+  b.addEventListener('click',function(){setSlotColor(c);});
+  paletteEl.appendChild(b);
+});
+var customBtns=[],pendingCustom=-1,customOrder=[];
+for(var ci=0;ci<10;ci++){
+  (function(idx){
+    var b=document.createElement('button');b.type='button';b.className='empty';
+    b.title='自訂色彩：點空圓圈選一個顏色存進來';b.setAttribute('aria-label','自訂色彩');
+    b.addEventListener('click',function(){
+      if(b.dataset.color){setSlotColor(b.dataset.color);
+        setTip('自訂色彩 '+b.dataset.color.toUpperCase()+' 已選好，可以開始畫了。');}
+      else{
+        pendingCustom=idx;
+        var inp=document.getElementById('colorPickerInput');
+        inp.value=state.slot===1?state.color1:state.color2;
+        setTip('選一個顏色，按確定後會存進這個自訂色圓圈。');
+        inp.click();
+      }
+    });
+    customBtns.push(b);
+    paletteEl.appendChild(b);
+  })(ci);
+}
+function storeCustomColor(c){
+  var idx=pendingCustom;
+  if(idx<0||customBtns[idx].dataset.color){
+    idx=-1;
+    for(var i=0;i<customBtns.length;i++)if(!customBtns[i].dataset.color){idx=i;break;}
+  }
+  if(idx<0)idx=customOrder.length?customOrder.shift():0;
+  var b=customBtns[idx];
+  b.dataset.color=c;b.style.background=c;b.classList.remove('empty');
+  customOrder=customOrder.filter(function(v){return v!==idx;});customOrder.push(idx);
+  pendingCustom=-1;
+}
+function setSlotColor(c){
+  if(state.slot===1){state.color1=c;document.getElementById('sw1').style.background=c;}
+  else{state.color2=c;document.getElementById('sw2').style.background=c;}
+}
+document.getElementById('slot1').addEventListener('click',function(){state.slot=1;syncSlots();setTip(TIPS.color);});
+document.getElementById('slot2').addEventListener('click',function(){state.slot=2;syncSlots();setTip(TIPS.color);});
+function syncSlots(){
+  document.getElementById('slot1').classList.toggle('active',state.slot===1);
+  document.getElementById('slot2').classList.toggle('active',state.slot===2);
+}
+var colorInput=document.getElementById('colorPickerInput');
+document.getElementById('editColorBtn').addEventListener('click',function(){
+  pendingCustom=-1;
+  setTip(TIPS.editcolor+'選好的顏色會存進第三列自訂色圓圈。');
+  colorInput.value=state.slot===1?state.color1:state.color2;
+  colorInput.click();
+});
+colorInput.addEventListener('input',function(){setSlotColor(colorInput.value);});
+colorInput.addEventListener('change',function(){
+  setSlotColor(colorInput.value);
+  storeCustomColor(colorInput.value);
+  setTip('自訂色彩 '+colorInput.value.toUpperCase()+' 已存進色盤第三列，點那個圓圈就能再用。');
+});
+
+/* ---------- 工具選擇 ---------- */
+var toolBtns=[].slice.call(document.querySelectorAll('button[data-tool]'));
+function selectTool(tool,quiet){
+  if(tool!=='select'&&sel)clearSelection();
+  state.tool=tool;
+  toolBtns.forEach(function(b){b.classList.toggle('selected',b.getAttribute('data-tool')===tool);});
+  document.getElementById('shapeGroup').classList.toggle('selected',tool==='shape');
+  canvas.style.cursor=(tool==='text')?'text':(tool==='magnifier')?'zoom-in':'crosshair';
+  if(!quiet&&TIPS[tool])setTip(TIPS[tool]);
+}
+toolBtns.forEach(function(b){
+  b.addEventListener('click',function(e){
+    var t=b.getAttribute('data-tool');
+    if(t==='brush'){selectTool('brush');openDropdown(b,brushMenu());return;}
+    if(t==='select'&&e.target.closest&&e.target.closest('.chev')){
+      selectTool('select',true);
+      openDropdown(b,function(dd){
+        dd.appendChild(menuItem('矩形選取','',function(){selectTool('select');}));
+        dd.appendChild(menuItem('全選','Ctrl+A',selectAll));
+        dd.appendChild(menuItem('複製選取範圍','Ctrl+C',copySelection));
+        dd.appendChild(menuItem('貼上選取範圍','Ctrl+V',pasteSelection));
+        dd.appendChild(menuItem('刪除選取範圍','Delete',deleteSelection));
+        dd.appendChild(menuItem('取消選取','Esc',function(){clearSelection();setTip('已取消選取。');}));
+      });
+      return;
+    }
+    selectTool(t);
+  });
+});
+
+/* ---------- 下拉選單 ---------- */
+var dropdown=document.getElementById('dropdown'),dropdownAnchor=null;
+function openDropdown(anchor,build){
+  dropdown.innerHTML='';dropdown.classList.remove('brush-menu');build(dropdown);
+  var r=anchor.getBoundingClientRect();
+  dropdown.classList.add('show');
+  dropdown.style.left=Math.min(r.left,window.innerWidth-dropdown.offsetWidth-10)+'px';
+  var top=r.bottom+4;
+  if(top+dropdown.offsetHeight>window.innerHeight-8)top=Math.max(8,r.top-dropdown.offsetHeight-4);
+  dropdown.style.top=top+'px';
+  dropdownAnchor=anchor;
+}
+function closeDropdown(){dropdown.classList.remove('show');dropdown.classList.remove('brush-menu');dropdownAnchor=null;
+  document.querySelectorAll('.menubar button').forEach(function(b){b.classList.remove('open');});}
+document.addEventListener('click',function(e){
+  if(dropdownAnchor&&!dropdown.contains(e.target)&&!dropdownAnchor.contains(e.target))closeDropdown();
+});
+window.addEventListener('resize',closeDropdown);
+workspace.addEventListener('scroll',closeDropdown);
+function menuItem(label,sc,fn,sel){
+  var b=document.createElement('button');b.type='button';if(sel)b.className='sel';
+  b.innerHTML='<span>'+(sel?'✓ ':'')+label+'</span>'+(sc?'<span class="sc">'+sc+'</span>':'');
+  b.addEventListener('click',function(){closeDropdown();fn();});
+  return b;
+}
+/* 筆觸預覽：照 Win11 真實選單的波浪線，逐種筆刷重繪 */
+var WAVE=[[8,15],[28,10],[50,11],[72,17],[94,20],[116,18],[138,12],[158,9],[172,10]];
+function waveY(x){
+  var i=0;while(i<WAVE.length-2&&x>WAVE[i+1][0])i++;
+  var p0=WAVE[Math.max(0,i-1)],p1=WAVE[i],p2=WAVE[i+1],p3=WAVE[Math.min(WAVE.length-1,i+2)];
+  var t=(x-p1[0])/(p2[0]-p1[0]),t2=t*t,t3=t2*t;
+  return 0.5*((2*p1[1])+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3);
+}
+function rng(seed){return function(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};}
+function gauss(r){return (r()+r()+r()-1.5)/1.5;}
+function dots(seed,n,spread,rMin,rMax,color,opMin,opMax,edge){
+  var r=rng(seed),s='',i,x,y,off;
+  for(i=0;i<n;i++){
+    x=8+r()*164;
+    if(r()>0.25+0.75*Math.sin(Math.PI*(x-8)/164))continue;
+    off=edge?(spread+r()*2.2)*(r()<0.5?-1:1):gauss(r)*spread;
+    y=waveY(x)+off;
+    s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(rMin+r()*(rMax-rMin)).toFixed(2)+
+       '" fill="'+color+'" opacity="'+(opMin+r()*(opMax-opMin)).toFixed(2)+'"/>';
+  }
+  return s;
+}
+var BAND_BRUSH='M7 15C24 7.5 44 6 62 10.5C80 15 90 16 104 15.5C124 15 142 9 158 6.5C165 5.5 170 6 173 8C164 12 148 18.5 130 22.5C110 26.5 92 25 76 20C58 14.5 42 13 28 15C18 16.5 10 16.5 7 15Z';
+var BAND_THICK='M7 15C24 7 44 5 62 9.5C80 14 90 15 105 14.5C125 14 143 8 159 5.5C166 4.5 171 5 173 7C165 11.5 149 18.5 131 23C111 27.5 92 26.5 75 21.5C57 16.5 41 14 27 16C17 17.3 10 16.8 7 15Z';
+var BRUSHES=[
+ ['brush','筆刷','筆刷：圓潤滑順，適合塗大面積和畫粗線條。',
+  '<path d="'+BAND_BRUSH+'" fill="#2b2b2b"/>'],
+ ['brushpen','毛筆刷','毛筆刷：線條兩頭尖，畫快變細、畫慢變粗，適合勾輪廓。',
+  '<path d="M5 15.5C26 8.5 48 8 70 13.5C92 19 114 20.5 136 14.5C152 10 165 6.5 175 5.5C163 10.5 148 17 130 20.5C108 24.5 86 22.5 66 17.5C46 12.5 24 12.5 5 15.5Z" fill="#1a1a1a"/>'],
+ ['calligraphy','毛筆','毛筆：粗細隨方向變，直線粗、橫線細，適合寫字和畫竹子。',
+  '<path d="M5 16.5C22 8 42 6 60 10C79 14.5 90 18 106 17.5C126 17 144 9.5 160 6C166 4.8 171 5 174 6.5C164 11 148 19 128 23.5C106 28 88 26 72 21C54 15.5 38 14 24 16C15 17.3 8 17.5 5 16.5Z" fill="#111"/>'],
+ ['spray','噴槍','噴槍：點按噴出霧狀散點，適合畫星空、雲和陰影。',
+  dots(12345,520,3.6,0.5,1.5,'#6f6f6f',0.25,0.8)],
+ ['oil','油畫筆刷','油畫筆刷：厚重有紋理，一筆一筆堆顏色，適合靜物和山。',
+  '<path d="'+BAND_THICK+'" fill="#232323"/>'+
+  '<path d="M14 13.5C34 8 52 9 70 13.5C90 18.5 108 19 128 14.5C144 11 158 8 168 8" fill="none" stroke="#6a6a6a" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="14 5 22 7" opacity=".55"/>'+
+  '<path d="M16 17C36 12 54 13 72 17.5C92 22 110 22.5 130 18C146 14.5 158 11.5 166 11" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="20 6 12 8" opacity=".6"/>'+
+  '<path d="M30 10.5C48 8.5 64 11 80 15.5" fill="none" stroke="#8a8a8a" stroke-width="1.3" stroke-linecap="round" opacity=".5"/>'+
+  dots(777,110,5.6,0.5,1.1,'#232323',0.5,0.95,true)],
+ ['crayon','蠟筆','蠟筆：顆粒感、線條會斷斷續續，適合畫草地和塗鴉。',
+  '<path d="'+BAND_BRUSH+'" fill="#2f2f2f"/>'+
+  dots(4242,300,3.6,0.5,1.15,'#ffffff',0.35,0.75)+
+  dots(999,130,4.6,0.5,1.05,'#2f2f2f',0.55,0.95,true)],
+ ['marker','標記','標記：半透明粗線，疊上去顏色變深，適合螢光標題和海報。',
+  '<path d="M10 10.5C30 5.5 48 6 64 10.5C82 15.5 92 16.5 107 16C127 15.5 144 9.5 158 7L170 5.5L172 14.5C158 17 142 22 124 24.5C104 27 88 25.5 72 20.5C54 15 38 14.5 24 16.5L12 18.5Z" fill="#666" opacity=".78"/>'],
+ ['pencilbrush','模擬鉛筆','模擬鉛筆：細細的灰線，適合打草稿和素描排線。',
+  '<path d="M7 15C24 9.5 44 8.5 62 12.5C80 16.5 90 17.5 104 17C124 16.5 142 11 158 8.5C165 7.5 170 7.8 173 9C164 12.5 148 18 130 21C110 24.5 92 23.5 76 19.5C58 15 42 14.5 28 16C18 17 10 16.5 7 15Z" fill="#7d7d7d" opacity=".85"/>'+
+  dots(31337,240,2.4,0.45,1.0,'#ffffff',0.3,0.65)+
+  dots(2718,110,2.9,0.45,0.95,'#555',0.4,0.8,true)],
+ ['watercolor','水彩筆刷','水彩筆刷：柔邊半透明，顏色會暈開，適合天空和花園。',
+  '<path d="'+BAND_BRUSH+'" fill="#2e2e2e" opacity=".82" style="filter:blur(1.1px)"/>'+
+  '<path d="M14 14.5C36 9 54 10 72 15C92 20.5 110 21 130 16C146 12 160 9 168 9.5" fill="none" stroke="#1c1c1c" stroke-width="3.4" stroke-linecap="round" opacity=".45" style="filter:blur(.8px)"/>'+
+  '<ellipse cx="58" cy="12" rx="27" ry="3.6" fill="#fff" opacity=".16" style="filter:blur(1.6px)"/>']
+];
+function brushName(id){for(var i=0;i<BRUSHES.length;i++)if(BRUSHES[i][0]===id)return BRUSHES[i][1];return '筆刷';}
+function selectBrush(id,quiet){
+  state.brush=id;
+  /* 照原軟體：按鈕圖示與標籤永遠是「筆刷」，目前筆刷只在選單藍色直條與教學文字呈現 */
+  document.getElementById('brushLabel').textContent='筆刷';
+  if(!quiet){
+    for(var i=0;i<BRUSHES.length;i++)if(BRUSHES[i][0]===id)setTip(BRUSHES[i][2]);
+  }
+}
+function brushMenu(){return function(dd){
+  dd.classList.add('brush-menu');
+  BRUSHES.forEach(function(br){
+    var b=document.createElement('button');b.type='button';
+    b.className='brush-item'+(state.brush===br[0]?' sel':'');
+    b.setAttribute('aria-label',br[1]);
+    b.innerHTML='<span class="bname">'+br[1]+'</span>'+
+      '<svg viewBox="0 0 180 28" preserveAspectRatio="none" aria-hidden="true">'+br[3]+'</svg>';
+    b.addEventListener('click',function(){
+      closeDropdown();selectBrush(br[0]);selectTool('brush',true);
+    });
+    dd.appendChild(b);
+  });
+};}
+var SHAPES=[['line','直線','M4 20L20 4'],['curve','曲線','M3 20C8 6 16 18 21 4'],
+['ellipse','橢圓','M12 4a8 8 0 110 16 8 8 0 010-16z'],['rect','矩形','M4 6h16v12H4z'],
+['roundrect','圓角矩形','M7 5h10a3 3 0 013 3v8a3 3 0 01-3 3H7a3 3 0 01-3-3V8a3 3 0 013-3z'],
+['polygon','多邊形','M9 4h9l3 8-6 8H6l-3-9z'],['triangle','三角形','M12 4l9 16H3z'],
+['righttriangle','直角三角形','M5 4v16h15z'],['diamond','菱形','M12 3l8 9-8 9-8-9z'],
+['pentagon','五邊形','M12 3l9 7-3.5 10h-11L3 10z'],['hexagon','六邊形','M8 4h8l5 8-5 8H8l-5-8z'],
+['arrowR','右箭頭','M3 9h11V4l8 8-8 8v-5H3z'],['arrowL','左箭頭','M21 9H10V4L2 12l8 8v-5h11z'],
+['arrowU','上箭頭','M9 21V10H4l8-8 8 8h-5v11z'],['arrowD','下箭頭','M9 3v11H4l8 8 8-8h-5V3z'],
+['star4','四角星','M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z'],
+['star5','五角星','M12 3l2.7 6.2 6.8.7-5.1 4.6 1.5 6.7L12 17.8 6.1 21.2l1.5-6.7L2.5 9.9l6.8-.7z'],
+['star6','六角星','M12 2l2.4 5.6L20 5l-1.8 5.9L23 12l-4.8 1.1L20 19l-5.6-2.6L12 22l-2.4-5.6L4 19l1.8-5.9L1 12l4.8-1.1L4 5l5.6 2.6z'],
+['speechRect','圓角對話框','M5 4h14a2 2 0 012 2v8a2 2 0 01-2 2h-8l-5 5v-5H5a2 2 0 01-2-2V6a2 2 0 012-2z'],
+['speechEllipse','橢圓對話框','M12 4a9 6.5 0 110 13c-1 0-2-.1-3-.4L5 20l1-4.6A6.5 6.5 0 013 10.5 9 6.5 0 0112 4z'],
+['speechCloud','雲朵對話框','M7 18a4 4 0 01-.6-7.9A5.5 5.5 0 0117 8a4.5 4.5 0 01.5 9H7z'],
+['heart','心形','M12 20s-8-5-8-10a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 5-8 10-8 10z'],
+['lightning','閃電','M13 2L5 13h5l-1.5 9L17 11h-5z'],['plus','十字','M9 3h6v6h6v6h-6v6H9v-6H3V9h6z']];
+var shapeGrid=document.getElementById('shapeGrid');
+SHAPES.forEach(function(sh){
+  var b=document.createElement('button');b.type='button';b.className='shape-cell';
+  b.title=sh[1];b.setAttribute('aria-label',sh[1]);b.dataset.shape=sh[0];
+  if(state.shape===sh[0])b.classList.add('sel');
+  b.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24"><path d="'+sh[2]+'" fill="none" stroke="#444" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  b.addEventListener('click',function(){
+    selectShape(sh[0]);
+    selectTool('shape');
+  });
+  shapeGrid.appendChild(b);
+});
+function selectShape(id){
+  state.shape=id;
+  shapeGrid.querySelectorAll('.shape-cell').forEach(function(c){
+    c.classList.toggle('sel',c.dataset.shape===id);
+    c.classList.remove('demo-cell');
+  });
+}
+function shapeName(id){
+  for(var i=0;i<SHAPES.length;i++)if(SHAPES[i][0]===id)return SHAPES[i][1];
+  return '形狀';
+}
+function syncShapeOpts(){
+  document.getElementById('outlineBtn').classList.toggle('on',state.shapeOutline);
+  document.getElementById('fillShapeBtn').classList.toggle('on',state.shapeFill);
+}
+document.getElementById('outlineBtn').addEventListener('click',function(){
+  var btn=this;
+  openDropdown(btn,function(dd){
+    dd.appendChild(menuItem('無外框','',function(){
+      state.shapeOutline=false;
+      if(!state.shapeFill)state.shapeFill=true;
+      syncShapeOpts();selectTool('shape',true);
+      setTip('形狀外框已關閉，只剩色彩 2 填滿。');
+    },!state.shapeOutline));
+    dd.appendChild(menuItem('實線外框（色彩 1）','',function(){
+      state.shapeOutline=true;syncShapeOpts();selectTool('shape',true);
+      setTip('形狀外框用色彩 1，拖曳畫形狀試試。');
+    },state.shapeOutline));
+  });
+});
+document.getElementById('fillShapeBtn').addEventListener('click',function(){
+  var btn=this;
+  openDropdown(btn,function(dd){
+    dd.appendChild(menuItem('無填滿','',function(){
+      state.shapeFill=false;
+      if(!state.shapeOutline)state.shapeOutline=true;
+      syncShapeOpts();selectTool('shape',true);
+      setTip('形狀填滿已關閉，只剩色彩 1 外框。');
+    },!state.shapeFill));
+    dd.appendChild(menuItem('填滿（色彩 2）','',function(){
+      state.shapeFill=true;syncShapeOpts();selectTool('shape',true);
+      setTip('形狀裡面用色彩 2 填滿，拖曳畫形狀試試。');
+    },state.shapeFill));
+  });
+});
+var sizeRange=document.getElementById('sizeRange');
+sizeRange.addEventListener('input',function(){state.size=+sizeRange.value;});
+sizeRange.addEventListener('pointerdown',function(){setTip(TIPS.thick);});
+var opacityRange=document.getElementById('opacityRange');
+opacityRange.addEventListener('input',function(){state.opacity=+opacityRange.value/100;});
+opacityRange.addEventListener('pointerdown',function(){setTip(TIPS.opacity);});
+document.querySelectorAll('[data-tip]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var k=b.getAttribute('data-tip');if(TIPS[k])setTip(TIPS[k]);});
+});
+document.getElementById('cropBtn').addEventListener('click',cropToSelection);
+document.getElementById('removeBgBtn').addEventListener('click',function(){
+  if(typeof demo!=='undefined'&&demo&&demo.active)endDemo(false);
+  removeBackground();
+});
+document.getElementById('rotateBtn').addEventListener('click',function(){
+  var btn=this;setTip(TIPS.rotate);
+  openDropdown(btn,function(dd){
+    dd.appendChild(menuItem('向右旋轉 90 度','',function(){rotateCanvas(90);}));
+    dd.appendChild(menuItem('向左旋轉 90 度','',function(){rotateCanvas(-90);}));
+    dd.appendChild(menuItem('旋轉 180 度','',function(){rotateCanvas(180);}));
+  });
+});
+document.getElementById('flipBtn').addEventListener('click',function(){
+  var btn=this;setTip(TIPS.flip);
+  openDropdown(btn,function(dd){
+    dd.appendChild(menuItem('水平翻轉','',function(){flipCanvas(true);}));
+    dd.appendChild(menuItem('垂直翻轉','',function(){flipCanvas(false);}));
+  });
+});
+document.getElementById('resizeBtn').addEventListener('click',function(){
+  var btn=this;setTip(TIPS.resize);
+  openDropdown(btn,function(dd){
+    [[0.5,'縮小為 50%'],[0.75,'縮小為 75%'],[1.5,'放大為 150%']].forEach(function(cfg){
+      var nw=Math.round(W*cfg[0]),nh=Math.round(H*cfg[0]);
+      dd.appendChild(menuItem(cfg[1]+'（'+nw+' × '+nh+'）','',function(){resizeCanvasTo(nw,nh);}));
+    });
+    dd.appendChild(menuItem('原始大小（1200 × 675）','',function(){resizeCanvasTo(1200,675);}));
+  });
+});
+document.getElementById('copilotBtn').addEventListener('click',function(){
+  var btn=this;setTip(TIPS.copilot);
+  openDropdown(btn,function(dd){
+    var note=document.createElement('div');note.className='dd-note';
+    note.innerHTML='<b>Copilot（原軟體 AI 功能）</b>在真的 Win11 小畫家，Copilot 可以用文字生成圖片，需要網路和微軟帳戶。本教學頁不提供 AI 生成，上課時沒有這個功能就跳過，不影響其他工具。';
+    dd.appendChild(note);
+    dd.appendChild(menuItem('知道了','',function(){}));
+  });
+});
+var labelsHidden=false;
+document.getElementById('ribbonChev').addEventListener('click',function(){
+  var btn=this;
+  openDropdown(btn,function(dd){
+    dd.appendChild(menuItem(labelsHidden?'顯示工具列標籤':'隱藏工具列標籤','',function(){
+      labelsHidden=!labelsHidden;
+      document.querySelectorAll('.grouplabel').forEach(function(el){
+        el.style.display=labelsHidden?'none':'';
+      });
+      setTip(labelsHidden?'工具列標籤已隱藏，畫布空間變大；再點右下小箭頭可顯示回來。':'工具列標籤已顯示。');
+    }));
+    dd.appendChild(menuItem('工具列捲回左邊','',function(){
+      document.querySelector('.commandbar-wrap').scrollLeft=0;
+      setTip('工具列已捲回左邊，從選取項目開始看。');
+    }));
+  });
+});
+document.getElementById('mbSave').addEventListener('click',savePNG);
+document.getElementById('mbExport').addEventListener('click',savePNG);
+document.getElementById('mbUndo').addEventListener('click',undo);
+document.getElementById('mbRedo').addEventListener('click',redo);
+document.getElementById('fitBtn').addEventListener('click',function(){setZoom(100);workspace.scrollTop=0;workspace.scrollLeft=0;setTip('符合視窗：畫布以 100% 顯示，完整放進視窗寬度。');});
+
+/* ---------- 檔案 / 編輯 / 檢視 ---------- */
+var openFile=document.getElementById('openFile');
+document.querySelectorAll('.menubar button').forEach(function(b){
+  b.addEventListener('click',function(){
+    var m=b.getAttribute('data-menu');
+    if(!m)return;
+    document.querySelectorAll('.menubar button').forEach(function(x){x.classList.toggle('open',x===b);});
+    if(m==='file')openDropdown(b,function(dd){
+      dd.appendChild(menuItem('新增','Ctrl+N',newCanvas));
+      dd.appendChild(menuItem('開啟圖片','Ctrl+O',function(){openFile.click();}));
+      dd.appendChild(menuItem('儲存','Ctrl+S',savePNG));
+      dd.appendChild(menuItem('另存新檔（PNG）','',savePNG));
+    });
+    else if(m==='edit')openDropdown(b,function(dd){
+      dd.appendChild(menuItem('復原','Ctrl+Z',undo));
+      dd.appendChild(menuItem('重做','Ctrl+Y',redo));
+      dd.appendChild(menuItem('複製選取範圍','Ctrl+C',copySelection));
+      dd.appendChild(menuItem('貼上選取範圍','Ctrl+V',pasteSelection));
+      dd.appendChild(menuItem('刪除選取範圍','Delete',deleteSelection));
+      dd.appendChild(menuItem('全選','Ctrl+A',selectAll));
+      dd.appendChild(menuItem('清除目前圖層','',function(){pushHistory();clearCanvas();setTip('目前圖層已清除成白色，其他圖層還在。');}));
+    });
+    else if(m==='view')openDropdown(b,function(dd){
+      dd.appendChild(menuItem('放大','',function(){setZoom(state.zoom+25);}));
+      dd.appendChild(menuItem('縮小','',function(){setZoom(state.zoom-25);}));
+      dd.appendChild(menuItem('100%','',function(){setZoom(100);},state.zoom===100));
+      dd.appendChild(menuItem('符合視窗','',function(){setZoom(100);workspace.scrollTop=0;workspace.scrollLeft=0;}));
+      dd.appendChild(menuItem('圖層面板','',function(){toggleLayersPanel();}));
+    });
+  });
+});
+function loadImageFile(f){
+  if(!f||(f.type&&f.type.indexOf('image/')!==0))return;
+  var img=new Image();
+  img.onload=function(){
+    pushHistory();markDemoDirty();
+    if(demo.active)endDemo(false);
+    var s=Math.min(W/img.width,H/img.height);
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+    ctx.drawImage(img,(W-img.width*s)/2,(H-img.height*s)/2,img.width*s,img.height*s);
+    syncActiveLayer();
+    document.getElementById('fileName').textContent=(f.name||'貼上的圖片')+' - 小畫家';
+    setTip('圖片放進畫布了！選一種筆刷，在照片上畫畫、加字或塗鴉都可以。');
+    URL.revokeObjectURL(img.src);
+  };
+  img.src=URL.createObjectURL(f);
+}
+openFile.addEventListener('change',function(){
+  loadImageFile(openFile.files[0]);
+  openFile.value='';
+});
+document.getElementById('uploadBtn').addEventListener('click',function(){openFile.click();});
+holder.addEventListener('dragover',function(e){e.preventDefault();});
+holder.addEventListener('drop',function(e){
+  e.preventDefault();
+  if(e.dataTransfer.files.length)loadImageFile(e.dataTransfer.files[0]);
+});
+document.addEventListener('paste',function(e){
+  if(e.target.tagName==='INPUT'&&e.target.type==='text')return;
+  var items=(e.clipboardData||{}).items||[];
+  for(var i=0;i<items.length;i++)
+    if(items[i].type.indexOf('image/')===0){
+      clipboardSel=null;loadImageFile(items[i].getAsFile());return;
+    }
+  if(clipboardSel){e.preventDefault();pasteSelection();}
+});
+
+/* ---------- 歷史 / 存檔 / 縮放 ---------- */
+var undoStack=[],redoStack=[];
+function snapshotAll(){
+  syncActiveLayer();
+  return {w:W,h:H,active:activeLayer,
+    layers:layers.map(function(L){
+      return {name:L.name,visible:L.visible,dirty:L.dirty,url:L.canvas.toDataURL('image/png')};
+    })};
+}
+function pushHistory(){
+  undoStack.push(snapshotAll());
+  if(undoStack.length>20)undoStack.shift();
+  redoStack.length=0;
+}
+function restoreAll(data){
+  W=data.w;H=data.h;canvas.width=W;canvas.height=H;
+  underBoard.width=W;underBoard.height=H;overBoard.width=W;overBoard.height=H;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  activeLayer=Math.min(data.active,data.layers.length-1);
+  var remaining=data.layers.length;
+  layers=data.layers.map(function(ld){
+    var L={name:ld.name,visible:ld.visible,dirty:ld.dirty,canvas:makeLayerCanvas(W,H)};
+    var img=new Image();
+    img.onload=function(){
+      L.canvas.getContext('2d').drawImage(img,0,0);
+      if(--remaining===0){loadActiveLayer();refreshLayers();}
+    };
+    img.src=ld.url;
+    return L;
+  });
+  clearSelection();updateCanvasSizeLabel();
+  loadActiveLayer();refreshLayers();
+}
+function undo(){if(!undoStack.length){setTip('沒有可以復原的步驟了。');return;}
+  redoStack.push(snapshotAll());restoreAll(undoStack.pop());setTip('已復原。');}
+function redo(){if(!redoStack.length){setTip('沒有可以重做的步驟了。');return;}
+  undoStack.push(snapshotAll());restoreAll(redoStack.pop());setTip('已重做。');}
+function clearCanvas(){
+  ctx.save();ctx.globalAlpha=1;ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);ctx.restore();
+  clearSelection();syncActiveLayer();
+  document.getElementById('fileName').textContent='未命名 - 小畫家';
+}
+function newCanvas(){
+  pushHistory();
+  if(typeof demo!=='undefined'&&demo&&demo.active)endDemo(false);
+  W=1200;H=675;canvas.width=W;canvas.height=H;
+  underBoard.width=W;underBoard.height=H;overBoard.width=W;overBoard.height=H;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  layers=[{name:'背景',canvas:makeLayerCanvas(W,H,'#ffffff'),visible:true,dirty:false}];
+  activeLayer=0;clearSelection();
+  loadActiveLayer();refreshLayers();updateCanvasSizeLabel();
+  document.getElementById('fileName').textContent='未命名 - 小畫家';
+  setTip('新增：一張新的白紙（1200 × 675），只有背景圖層。');
+}
+function savePNG(){
+  syncActiveLayer();
+  var out=makeLayerCanvas(W,H),x=out.getContext('2d');
+  layers.forEach(function(L){if(L.visible)x.drawImage(L.canvas,0,0);});
+  var a=document.createElement('a');
+  a.href=out.toDataURL('image/png');a.download='小畫家作品.png';a.click();
+  setTip('存好了！所有顯示中的圖層已合併成 PNG；在真的 Win11 小畫家按 Ctrl+S，選 PNG 就對了。');
+}
+document.getElementById('undoBtn').addEventListener('click',undo);
+document.getElementById('redoBtn').addEventListener('click',redo);
+document.getElementById('clearBtn').addEventListener('click',function(){pushHistory();markDemoDirty();clearCanvas();setTip('目前圖層已清除成白色，其他圖層還在；按 Ctrl+Z 復原。');});
+document.getElementById('saveBtn').addEventListener('click',savePNG);
+document.addEventListener('keydown',function(e){
+  if(e.target.tagName==='INPUT'&&e.target.type==='text')return;
+  var k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='z'&&!e.shiftKey){e.preventDefault();undo();}
+  else if((e.ctrlKey||e.metaKey)&&(k==='y'||(k==='z'&&e.shiftKey))){e.preventDefault();redo();}
+  else if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();savePNG();}
+  else if((e.ctrlKey||e.metaKey)&&k==='o'){e.preventDefault();openFile.click();}
+  else if((e.ctrlKey||e.metaKey)&&k==='n'){e.preventDefault();newCanvas();}
+  else if((e.ctrlKey||e.metaKey)&&k==='a'&&state.tool==='select'){e.preventDefault();selectAll();}
+  else if((e.ctrlKey||e.metaKey)&&k==='c'&&sel){e.preventDefault();copySelection();}
+  else if((e.ctrlKey||e.metaKey)&&k==='x'&&sel){e.preventDefault();copySelection();deleteSelection();}
+  else if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();deleteSelection();}
+  else if(e.key==='Escape'){closeDropdown();toggleLayersPanel(false);if(sel)clearSelection();}
+});
+var zoomRange=document.getElementById('zoomRange');
+function setZoom(z){
+  state.zoom=Math.max(50,Math.min(200,Math.round(z)));
+  holder.style.width=state.zoom+'%';
+  zoomRange.value=state.zoom;
+  document.getElementById('zoomPct').textContent=state.zoom+'%';
+  updateMarquee();
+}
+document.getElementById('zoomBoxBtn').addEventListener('click',function(){
+  var btn=this;
+  openDropdown(btn,function(dd){
+    [50,70,75,100,150,200].forEach(function(z){
+      dd.appendChild(menuItem(z+'%','',function(){
+        setZoom(z);setTip('縮放 '+z+'%：只是檢視大小，不會改變圖片像素。');
+      },state.zoom===z));
+    });
+    dd.appendChild(menuItem('符合視窗','',function(){
+      setZoom(100);workspace.scrollTop=0;workspace.scrollLeft=0;
+    }));
+  });
+});
+zoomRange.addEventListener('input',function(){setZoom(+zoomRange.value);});
+document.getElementById('zoomIn').addEventListener('click',function(){setZoom(state.zoom+10);});
+document.getElementById('zoomOut').addEventListener('click',function(){setZoom(state.zoom-10);});
+workspace.addEventListener('wheel',function(e){
+  if(e.ctrlKey){e.preventDefault();setZoom(state.zoom+(e.deltaY<0?10:-10));}
+},{passive:false});
+
+/* ---------- 畫布操作 ---------- */
+var marquee=document.getElementById('marquee');
+var textInput=document.getElementById('textInput');
+var drawing=false,startPt=null,lastPt=null,shapeSnapshot=null,textPt=null,textCancelled=false;
+function pos(e){
+  var r=canvas.getBoundingClientRect();
+  var sx=holder.offsetWidth/r.width,sy=holder.offsetHeight/r.height;
+  return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height,
+          dx:(e.clientX-r.left)*sx,dy:(e.clientY-r.top)*sy,rect:r};
+}
+function hexToRgb(hex){
+  var n=parseInt(hex.slice(1),16);
+  return [n>>16&255,n>>8&255,n&255];
+}
+function floodFill(x,y,hex){
+  x=Math.floor(x);y=Math.floor(y);
+  if(x<0||y<0||x>=W||y>=H)return;
+  var img=ctx.getImageData(0,0,W,H),d=img.data;
+  var i=(y*W+x)*4,tr=d[i],tg=d[i+1],tb=d[i+2],ta=d[i+3];
+  var c=hexToRgb(hex);
+  if(ta>247&&Math.abs(tr-c[0])<8&&Math.abs(tg-c[1])<8&&Math.abs(tb-c[2])<8)return;
+  var stack=[[x,y]],seen=new Uint8Array(W*H);
+  function match(px,py){
+    var j=(py*W+px)*4;
+    return Math.abs(d[j]-tr)<=36&&Math.abs(d[j+1]-tg)<=36&&Math.abs(d[j+2]-tb)<=36&&Math.abs(d[j+3]-ta)<=36;
+  }
+  while(stack.length){
+    var p=stack.pop(),px=p[0],py=p[1];
+    if(px<0||py<0||px>=W||py>=H)continue;
+    var idx=py*W+px;
+    if(seen[idx])continue;seen[idx]=1;
+    if(!match(px,py))continue;
+    var j=idx*4;d[j]=c[0];d[j+1]=c[1];d[j+2]=c[2];d[j+3]=255;
+    stack.push([px+1,py],[px-1,py],[px,py+1],[px,py-1]);
+  }
+  ctx.putImageData(img,0,0);
+}
+function pickColor(x,y){
+  var px=Math.max(0,Math.min(W-1,Math.floor(x))),py=Math.max(0,Math.min(H-1,Math.floor(y)));
+  var d=[255,255,255,255];
+  for(var i=layers.length-1;i>=0;i--){
+    if(!layers[i].visible)continue;
+    var src=(i===activeLayer)?canvas:layers[i].canvas;
+    var pd=src.getContext('2d').getImageData(px,py,1,1).data;
+    if(pd[3]>10){d=pd;break;}
+  }
+  var hex='#'+[d[0],d[1],d[2]].map(function(v){return v.toString(16).padStart(2,'0');}).join('');
+  setSlotColor(hex);
+  setTip('吸到顏色 '+hex.toUpperCase()+'，切回鉛筆或填滿就能用。');
+  selectTool('pencil',true);
+}
+function hexA(hex,a){
+  var c=hexToRgb(hex);
+  return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
+}
+function shade(hex,f){
+  var c=hexToRgb(hex);
+  return 'rgb('+c.map(function(v){return Math.max(0,Math.min(255,Math.round(v*f)));}).join(',')+')';
+}
+function stampAlong(a,b,step,fn){
+  var dist=Math.hypot(b.x-a.x,b.y-a.y);
+  var n=Math.max(1,Math.ceil(dist/step));
+  for(var i=0;i<=n;i++)fn(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n,i/n);
+}
+function strokeSegment(a,b){
+  var t=state.tool;
+  var dist=Math.hypot(b.x-a.x,b.y-a.y);
+  var ang=Math.atan2(b.y-a.y,b.x-a.x);
+  ctx.save();
+  ctx.globalAlpha=state.opacity;
+  if(t==='eraser'){
+    ctx.strokeStyle=state.color2;ctx.lineWidth=state.size*4;
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    ctx.beginPath();ctx.arc(b.x,b.y,ctx.lineWidth/2,0,7);ctx.fillStyle=state.color2;ctx.fill();
+  }else if(t!=='brush'){
+    ctx.strokeStyle=state.color1;ctx.lineWidth=Math.max(1.5,state.size*0.7);
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    ctx.beginPath();ctx.arc(b.x,b.y,ctx.lineWidth/2,0,7);ctx.fillStyle=state.color1;ctx.fill();
+  }else{
+    var br=state.brush,col=state.color1,sz=state.size;
+    if(br==='spray'){
+      ctx.fillStyle=col;
+      stampAlong(a,b,7,function(x,y){
+        var r=sz*3.4;
+        for(var i=0;i<16;i++){
+          var an=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*r;
+          ctx.globalAlpha=state.opacity*(0.35+Math.random()*0.65);
+          ctx.fillRect(x+Math.cos(an)*d,y+Math.sin(an)*d,2.2,2.2);
+        }
+      });
+    }else if(br==='crayon'){
+      ctx.fillStyle=col;
+      stampAlong(a,b,4,function(x,y){
+        var r=sz*1.5;
+        for(var i=0;i<14;i++){
+          ctx.globalAlpha=state.opacity*(0.25+Math.random()*0.55);
+          ctx.beginPath();
+          ctx.arc(x+(Math.random()-.5)*r*2,y+(Math.random()-.5)*r*2,1.6,0,7);
+          ctx.fill();
+        }
+      });
+    }else if(br==='watercolor'){
+      var wr=sz*3;
+      stampAlong(a,b,Math.max(4,sz*0.9),function(x,y){
+        var g=ctx.createRadialGradient(x,y,wr*0.15,x,y,wr);
+        g.addColorStop(0,hexA(col,0.20*state.opacity));
+        g.addColorStop(0.75,hexA(col,0.13*state.opacity));
+        g.addColorStop(1,hexA(col,0));
+        ctx.globalAlpha=1;ctx.fillStyle=g;
+        ctx.beginPath();ctx.arc(x,y,wr,0,7);ctx.fill();
+        ctx.strokeStyle=hexA(col,0.10*state.opacity);ctx.lineWidth=1.6;
+        ctx.beginPath();ctx.arc(x,y,wr*0.88,0,7);ctx.stroke();
+      });
+    }else if(br==='oil'){
+      var ow=sz*2.6;
+      ctx.lineCap='round';
+      [-0.32,-0.16,0,0.16,0.32].forEach(function(off,i){
+        var px=Math.cos(ang+Math.PI/2)*ow*off,py=Math.sin(ang+Math.PI/2)*ow*off;
+        ctx.strokeStyle=shade(col,[0.72,0.88,1,1.14,0.8][i]);
+        ctx.globalAlpha=state.opacity*(i===2?0.95:0.75);
+        ctx.lineWidth=ow*0.34;
+        ctx.beginPath();ctx.moveTo(a.x+px,a.y+py);ctx.lineTo(b.x+px,b.y+py);ctx.stroke();
+      });
+      ctx.globalAlpha=state.opacity*0.5;ctx.fillStyle=shade(col,1.25);
+      stampAlong(a,b,9,function(x,y){
+        ctx.fillRect(x+(Math.random()-.5)*ow*0.7,y+(Math.random()-.5)*ow*0.7,5,2);
+      });
+    }else if(br==='marker'){
+      ctx.strokeStyle=col;ctx.globalAlpha=0.42*state.opacity;
+      ctx.lineWidth=sz*3.2;ctx.lineCap='square';
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    }else if(br==='pencilbrush'){
+      ctx.strokeStyle=shade(col,0.9);ctx.lineWidth=Math.max(1.2,sz*0.55);
+      for(var j=0;j<2;j++){
+        ctx.globalAlpha=state.opacity*(j?0.3:0.62);
+        var jx=(Math.random()-.5)*2.4,jy=(Math.random()-.5)*2.4;
+        ctx.beginPath();ctx.moveTo(a.x+jx,a.y+jy);ctx.lineTo(b.x+jx,b.y+jy);ctx.stroke();
+      }
+    }else if(br==='brushpen'){
+      var bw=Math.max(sz*0.55,Math.min(sz*2.7,sz*2.7-dist*0.09));
+      ctx.strokeStyle=col;ctx.lineWidth=bw;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      ctx.save();ctx.translate(b.x,b.y);ctx.rotate(ang);
+      ctx.beginPath();ctx.ellipse(bw*0.5,0,bw*0.85,bw*0.32,0,0,7);
+      ctx.fillStyle=col;ctx.fill();ctx.restore();
+    }else if(br==='calligraphy'){
+      var dirF=0.4+1.15*Math.abs(Math.sin(ang));
+      var spdF=Math.max(0.45,Math.min(1.15,1.2-dist*0.012));
+      var cw=sz*2.3*dirF*spdF;
+      ctx.strokeStyle=col;ctx.lineWidth=cw;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      ctx.save();ctx.translate(b.x,b.y);ctx.rotate(ang+Math.PI/2);
+      ctx.beginPath();ctx.ellipse(0,0,cw*0.5,Math.max(1.6,sz*0.35),0,0,7);
+      ctx.fillStyle=col;ctx.fill();ctx.restore();
+    }else{
+      ctx.strokeStyle=col;ctx.lineWidth=sz*2.2;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      ctx.beginPath();ctx.arc(b.x,b.y,ctx.lineWidth/2,0,7);ctx.fillStyle=col;ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function drawShape(a,b,shift){
+  var x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),h=Math.abs(b.y-a.y);
+  if(shift&&state.shape!=='line'&&state.shape!=='curve'){var m=Math.max(w,h);w=m;h=m;
+    x=b.x<a.x?a.x-m:a.x;y=b.y<a.y?a.y-m:a.y;}
+  ctx.save();
+  ctx.globalAlpha=state.opacity;
+  ctx.strokeStyle=state.color1;ctx.fillStyle=state.color2;ctx.lineWidth=state.size;
+  function poly(pts){
+    ctx.beginPath();
+    pts.forEach(function(pt,i){
+      var px=x+pt[0]*w,py=y+pt[1]*h;
+      if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);});
+    ctx.closePath();
+  }
+  function star(pts,ratio){
+    var cx=x+w/2,cy=y+h/2,R=Math.min(w,h)/2;
+    ctx.beginPath();
+    for(var i=0;i<pts*2;i++){
+      var ang=-Math.PI/2+i*Math.PI/pts,rad=i%2?R*ratio:R;
+      var px=cx+Math.cos(ang)*rad,py=cy+Math.sin(ang)*rad;
+      if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}
+    ctx.closePath();
+  }
+  function regular(n,rot){
+    var cx=x+w/2,cy=y+h/2,R=Math.min(w,h)/2;
+    ctx.beginPath();
+    for(var i=0;i<n;i++){
+      var ang=(rot||-Math.PI/2)+i*2*Math.PI/n;
+      var px=cx+Math.cos(ang)*R,py=cy+Math.sin(ang)*R;
+      if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}
+    ctx.closePath();
+  }
+  var sh=state.shape;
+  if(sh==='line'||sh==='curve'){
+    ctx.beginPath();ctx.moveTo(a.x,a.y);
+    if(sh==='line'){
+      var ex=b.x,ey=b.y;
+      if(shift){var ang=Math.atan2(b.y-a.y,b.x-a.x),snap=Math.round(ang/(Math.PI/4))*(Math.PI/4),
+        len=Math.hypot(b.x-a.x,b.y-a.y);ex=a.x+Math.cos(snap)*len;ey=a.y+Math.sin(snap)*len;}
+      ctx.lineTo(ex,ey);
+    }else{
+      ctx.quadraticCurveTo((a.x+b.x)/2-(b.y-a.y)/3,(a.y+b.y)/2+(b.x-a.x)/3,b.x,b.y);
+    }
+    ctx.stroke();
+  }else{
+    if(sh==='rect'){ctx.beginPath();ctx.rect(x,y,w,h);}
+    else if(sh==='roundrect'){ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(x,y,w,h,Math.min(w,h)*0.18);else ctx.rect(x,y,w,h);}
+    else if(sh==='ellipse'||sh==='speechEllipse'){ctx.beginPath();
+      ctx.ellipse(x+w/2,y+h*0.44,w/2,h*0.44,0,0,7);
+      if(sh==='speechEllipse'){ctx.moveTo(x+w*0.32,y+h*0.8);
+        ctx.lineTo(x+w*0.18,y+h);ctx.lineTo(x+w*0.48,y+h*0.86);ctx.closePath();}}
+    else if(sh==='triangle')poly([[.5,0],[1,1],[0,1]]);
+    else if(sh==='righttriangle')poly([[0,0],[0,1],[1,1]]);
+    else if(sh==='polygon')poly([[.3,0],[.78,.04],[1,.42],[.72,1],[.2,.96],[0,.4]]);
+    else if(sh==='diamond')poly([[.5,0],[1,.5],[.5,1],[0,.5]]);
+    else if(sh==='pentagon')regular(5);
+    else if(sh==='hexagon')regular(6,0);
+    else if(sh==='arrowR')poly([[0,.32],[.58,.32],[.58,.08],[1,.5],[.58,.92],[.58,.68],[0,.68]]);
+    else if(sh==='arrowL')poly([[1,.32],[.42,.32],[.42,.08],[0,.5],[.42,.92],[.42,.68],[1,.68]]);
+    else if(sh==='arrowU')poly([[.32,1],[.32,.42],[.08,.42],[.5,0],[.92,.42],[.68,.42],[.68,1]]);
+    else if(sh==='arrowD')poly([[.32,0],[.32,.58],[.08,.58],[.5,1],[.92,.58],[.68,.58],[.68,0]]);
+    else if(sh==='star4')star(4,0.32);
+    else if(sh==='star5')star(5,0.45);
+    else if(sh==='star6')star(6,0.55);
+    else if(sh==='lightning')poly([[.58,0],[.22,.55],[.46,.55],[.36,1],[.8,.4],[.54,.4]]);
+    else if(sh==='plus')poly([[.36,0],[.64,0],[.64,.36],[1,.36],[1,.64],[.64,.64],[.64,1],[.36,1],[.36,.64],[0,.64],[0,.36],[.36,.36]]);
+    else if(sh==='heart'){heartPath(x+w/2,y+h/2,Math.min(w/3,h/1.95));}
+    else if(sh==='speechRect'){ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(x,y,w,h*0.82,Math.min(w,h)*0.12);else ctx.rect(x,y,w,h*0.82);
+      ctx.moveTo(x+w*0.3,y+h*0.82);ctx.lineTo(x+w*0.2,y+h);ctx.lineTo(x+w*0.48,y+h*0.82);ctx.closePath();}
+    else if(sh==='speechCloud'){ctx.beginPath();
+      var bumps=9;
+      for(var i2=0;i2<bumps;i2++){
+        var a1=i2/bumps*Math.PI*2,a2=(i2+1)/bumps*Math.PI*2;
+        var mx=x+w/2+Math.cos((a1+a2)/2)*w*0.52,my=y+h*0.44+Math.sin((a1+a2)/2)*h*0.46;
+        var ex2=x+w/2+Math.cos(a2)*w*0.44,ey2=y+h*0.44+Math.sin(a2)*h*0.38;
+        if(i2===0)ctx.moveTo(x+w/2+Math.cos(a1)*w*0.44,y+h*0.44+Math.sin(a1)*h*0.38);
+        ctx.quadraticCurveTo(mx,my,ex2,ey2);}
+      ctx.closePath();
+      ctx.moveTo(x+w*0.34,y+h*0.8);ctx.lineTo(x+w*0.24,y+h);ctx.lineTo(x+w*0.5,y+h*0.84);ctx.closePath();}
+    else{ctx.beginPath();ctx.rect(x,y,w,h);}
+    if(state.shapeFill)ctx.fill();
+    if(state.shapeOutline||!state.shapeFill)ctx.stroke();
+  }
+  ctx.restore();
+}
+canvas.addEventListener('pointerdown',function(e){
+  closeDropdown();
+  var p=pos(e),t=state.tool;
+  if(t==='magnifier'){
+    if(e.shiftKey||e.button===2)setZoom(state.zoom-50);
+    else setZoom(state.zoom>=200?100:state.zoom+50);
+    setTip('放大鏡：目前檢視 '+state.zoom+'%'+(state.zoom>=200?'，再點一次回到 100%':'')+'；Shift＋點是縮小。');
+    return;
+  }
+  if(t==='picker'){pickColor(p.x,p.y);return;}
+  if(demo.active)endDemo(false);
+  markDemoDirty();
+  if(t==='fill'){pushHistory();floodFill(p.x,p.y,state.color1);syncActiveLayer();return;}
+  if(t==='text'){
+    textPt=p;textCancelled=false;
+    textInput.style.display='block';
+    textInput.style.left=p.dx+'px';textInput.style.top=p.dy+'px';
+    textInput.style.fontSize=Math.max(16,state.size*7*holder.offsetWidth/W)+'px';
+    textInput.style.color=state.color1;
+    textInput.value='';textInput.focus();
+    return;
+  }
+  drawing=true;startPt=p;lastPt=p;
+  try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+  if(t==='shape'){pushHistory();shapeSnapshot=ctx.getImageData(0,0,W,H);}
+  else if(t==='select'){
+    if(sel&&p.x>=sel.x&&p.x<=sel.x+sel.w&&p.y>=sel.y&&p.y<=sel.y+sel.h){
+      if(!sel.lifted&&!liftSelection()){drawing=false;return;}
+      selDrag={mode:'move',ox:p.x-sel.x,oy:p.y-sel.y};
+      canvas.style.cursor='move';
+    }else{
+      clearSelection();
+      sel={x:p.x,y:p.y,w:0,h:0,lifted:false};
+      selDrag={mode:'new',sx:p.x,sy:p.y};
+      updateMarquee();
+    }
+  }
+  else{pushHistory();strokeSegment(p,p);}
+});
+canvas.addEventListener('pointermove',function(e){
+  var p=pos(e);
+  document.getElementById('cursorPos').textContent=
+    Math.round(Math.max(0,Math.min(W,p.x)))+', '+Math.round(Math.max(0,Math.min(H,p.y)))+'像素';
+  if(!drawing)return;
+  var t=state.tool;
+  if(t==='shape'){ctx.putImageData(shapeSnapshot,0,0);drawShape(startPt,p,e.shiftKey);}
+  else if(t==='select'&&sel&&selDrag){
+    if(selDrag.mode==='new'){
+      sel.x=Math.min(selDrag.sx,p.x);sel.y=Math.min(selDrag.sy,p.y);
+      sel.w=Math.abs(p.x-selDrag.sx);sel.h=Math.abs(p.y-selDrag.sy);
+    }else{
+      sel.x=Math.max(-sel.w+24,Math.min(W-24,p.x-selDrag.ox));
+      sel.y=Math.max(-sel.h+24,Math.min(H-24,p.y-selDrag.oy));
+      ctx.putImageData(sel.base,0,0);
+      ctx.drawImage(sel.img,sel.x,sel.y);
+    }
+    updateMarquee();
+  }
+  else{strokeSegment(lastPt,p);lastPt=p;}
+});
+function endStroke(){
+  if(drawing&&state.tool==='select'&&sel){
+    if(selDrag&&selDrag.mode==='new'&&(sel.w<4||sel.h<4))clearSelection();
+    else{
+      syncActiveLayer();
+      setTip('選取好了（'+Math.round(sel.w)+' × '+Math.round(sel.h)+'像素）：拖曳框內可搬移，Ctrl+C 複製、Ctrl+V 貼上、Delete 刪除，點裁剪只留這一塊。');
+    }
+  }else if(drawing){
+    syncActiveLayer();
+  }
+  canvas.style.cursor=(state.tool==='text')?'text':(state.tool==='magnifier')?'zoom-in':'crosshair';
+  drawing=false;shapeSnapshot=null;selDrag=null;
+}
+canvas.addEventListener('pointerleave',function(){
+  document.getElementById('cursorPos').textContent='—, —像素';
+});
+canvas.addEventListener('contextmenu',function(e){
+  if(state.tool==='magnifier')e.preventDefault();
+});
+canvas.addEventListener('pointerup',endStroke);
+canvas.addEventListener('pointercancel',endStroke);
+textInput.addEventListener('keydown',function(e){
+  if(e.key==='Enter')commitText();
+  if(e.key==='Escape'){textCancelled=true;textInput.style.display='none';textInput.blur();}
+});
+textInput.addEventListener('blur',commitText);
+function commitText(){
+  if(textCancelled){textCancelled=false;return;}
+  if(textInput.style.display==='none')return;
+  var v=textInput.value.trim();
+  textInput.style.display='none';
+  if(!v||!textPt)return;
+  pushHistory();
+  ctx.save();
+  ctx.fillStyle=state.color1;
+  ctx.font='700 '+Math.max(28,state.size*7)+'px "Microsoft JhengHei","PingFang TC",sans-serif';
+  ctx.textBaseline='top';
+  ctx.fillText(v,textPt.x,textPt.y);
+  ctx.restore();
+  syncActiveLayer();
+}
+
+/* ---------- 畫風示範 ---------- */
+function P(pts,fill,stroke,lw){
+  ctx.beginPath();
+  pts.forEach(function(pt,i){if(i===0)ctx.moveTo(pt[0],pt[1]);else ctx.lineTo(pt[0],pt[1]);});
+  ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||6;ctx.stroke();}
+}
+function C(x,y,r,fill,stroke,lw){
+  ctx.beginPath();ctx.arc(x,y,r,0,7);
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||6;ctx.stroke();}
+}
+function E(x,y,rx,ry,fill,stroke,lw){
+  ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||6;ctx.stroke();}
+}
+function L(x1,y1,x2,y2,color,lw){
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+  ctx.strokeStyle=color;ctx.lineWidth=lw||5;ctx.stroke();
+}
+function R(x,y,w,h,fill,stroke,lw){
+  ctx.beginPath();ctx.rect(x,y,w,h);
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||6;ctx.stroke();}
+}
+
+function rng(seed){return function(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};}
+function dotField(count,colors,test,seed,rMin,rMax){
+  var rand=rng(seed),placed=0,tries=0;
+  while(placed<count&&tries<count*30){
+    tries++;
+    var x=rand()*W,y=rand()*H;
+    if(!test(x,y))continue;
+    var r=rMin+rand()*(rMax-rMin);
+    C(x,y,r,colors[Math.floor(rand()*colors.length)]);
+    placed++;
+  }
+}
+function starPath(cx,cy,R){
+  ctx.beginPath();
+  for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,rad=i%2?R*0.45:R;
+    var px=cx+Math.cos(a)*rad,py=cy+Math.sin(a)*rad;
+    if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}
+  ctx.closePath();
+}
+function heartPath(cx,cy,s){
+  ctx.beginPath();
+  ctx.moveTo(cx,cy+s*0.95);
+  ctx.bezierCurveTo(cx-s*1.5,cy+s*0.1,cx-s*1.05,cy-s*0.95,cx-s*0.45,cy-s*0.95);
+  ctx.bezierCurveTo(cx-s*0.15,cy-s*0.95,cx,cy-s*0.7,cx,cy-s*0.45);
+  ctx.bezierCurveTo(cx,cy-s*0.7,cx+s*0.15,cy-s*0.95,cx+s*0.45,cy-s*0.95);
+  ctx.bezierCurveTo(cx+s*1.05,cy-s*0.95,cx+s*1.5,cy+s*0.1,cx,cy+s*0.95);
+  ctx.closePath();
+}
+
+function drawCartoon(stage){
+  ctx.fillStyle=stage>=3?'#bfe8ff':'#ffffff';ctx.fillRect(0,0,W,H);
+  var ink='#5b3a10';
+  var earL=[[430,300],[370,110],[585,205]],earR=[[770,300],[830,110],[615,205]];
+  var innerL=[[445,262],[408,155],[545,212]],innerR=[[755,262],[792,155],[655,212]];
+  var face=stage>=3?'#ffb347':null;
+  P(earL,face,ink,7);P(earR,face,ink,7);
+  C(600,395,215,face,ink,7);
+  if(stage>=2){
+    P(innerL,stage>=4?'#f4a7b9':face,stage>=4?null:ink,5);
+    P(innerR,stage>=4?'#f4a7b9':face,stage>=4?null:ink,5);
+    E(600,490,105,68,stage>=4?'#fff3e0':face,stage>=4?null:ink,5);
+  }
+  if(stage>=4){
+    L(545,215,545,262,'#e07b1f',13);L(600,200,600,252,'#e07b1f',13);L(655,215,655,262,'#e07b1f',13);
+  }
+  if(stage>=5){
+    C(518,375,25,'#222222');C(682,375,25,'#222222');
+    C(527,366,8,'#ffffff');C(691,366,8,'#ffffff');
+    P([[572,455],[628,455],[600,488]],'#e56b8c',ink,4);
+    ctx.beginPath();ctx.arc(572,492,28,0.15*Math.PI,0.95*Math.PI);ctx.strokeStyle=ink;ctx.lineWidth=6;ctx.stroke();
+    ctx.beginPath();ctx.arc(628,492,28,0.05*Math.PI,0.85*Math.PI);ctx.stroke();
+  }
+  if(stage>=6){
+    ctx.save();ctx.globalAlpha=.75;C(440,465,36,'#f7a8b8');C(760,465,36,'#f7a8b8');ctx.restore();
+    L(400,450,285,432,ink,5);L(405,492,292,508,ink,5);
+    L(800,450,915,432,ink,5);L(795,492,908,508,ink,5);
+  }
+}
+
+var HEART=[
+"  XXX   XXX  ",
+" XXXXX XXXXX ",
+"XXXXXXXXXXXXX",
+"XXXXXXXXXXXXX",
+" XXXXXXXXXXX ",
+"  XXXXXXXXX  ",
+"   XXXXXXX   ",
+"    XXXXX    ",
+"     XXX     ",
+"      X      "];
+function drawPixel(stage){
+  ctx.fillStyle=stage>=5?'#fff0f3':'#ffffff';ctx.fillRect(0,0,W,H);
+  var cell=52,cols=13,rows=HEART.length;
+  var ox=(W-cols*cell)/2,oy=(H-rows*cell)/2+10;
+  function isHeart(c,r){
+    if(r<0||r>=rows||c<0||c>=cols)return false;
+    return HEART[r][c]==='X';
+  }
+  function isEdge(c,r){
+    return isHeart(c,r)&&(!isHeart(c-1,r)||!isHeart(c+1,r)||!isHeart(c,r-1)||!isHeart(c,r+1));
+  }
+  if(stage===1){
+    for(var c=0;c<=cols;c++)L(ox+c*cell,oy,ox+c*cell,oy+rows*cell,'#d5dee9',2);
+    for(var r=0;r<=rows;r++)L(ox,oy+r*cell,ox+cols*cell,oy+r*cell,'#d5dee9',2);
+    for(var r2=0;r2<rows;r2++)for(var c2=0;c2<cols;c2++)
+      if(isEdge(c2,r2))R(ox+c2*cell+3,oy+r2*cell+3,cell-6,cell-6,null,'#c2255c',5);
+    return;
+  }
+  if(stage===2){
+    for(var c3=0;c3<=cols;c3++)L(ox+c3*cell,oy,ox+c3*cell,oy+rows*cell,'#e6edf5',2);
+    for(var r3=0;r3<=rows;r3++)L(ox,oy+r3*cell,ox+cols*cell,oy+r3*cell,'#e6edf5',2);
+  }
+  for(var r4=0;r4<rows;r4++)for(var c4=0;c4<cols;c4++){
+    if(!isHeart(c4,r4))continue;
+    if(stage===2&&!isEdge(c4,r4))continue;
+    var col='#e63946';
+    if(stage>=4&&((r4===1&&c4>=1&&c4<=2)||(r4===2&&c4===1)))col='#ffb3c1';
+    else if(stage>=5&&(c4>=9||r4>=7))col='#c2255c';
+    R(ox+c4*cell,oy+r4*cell,cell,cell,col);
+  }
+  if(stage>=6){
+    [[150,120],[1040,110],[190,540],[1010,520],[600,70]].forEach(function(pt){
+      R(pt[0],pt[1],22,22,'#ffd43b');R(pt[0]-22,pt[1]+22,22,22,'#ffd43b');
+      R(pt[0]+22,pt[1]+22,22,22,'#ffd43b');R(pt[0],pt[1]+44,22,22,'#ffd43b');
+    });
+  }
+}
+
+function drawGeo(stage){
+  ctx.fillStyle=stage>=3?'#cfe9ff':'#ffffff';ctx.fillRect(0,0,W,H);
+  var ink='#5b3a10';
+  if(stage>=2){
+    C(1010,120,62,stage>=4?'#ffd43b':null,stage>=4?null:ink,6);
+    R(0,545,W,130,stage>=4?'#69db7c':null,stage>=4?null:ink,5);
+    C(225,400,88,stage>=4?'#2f9e44':null,stage>=4?null:ink,6);
+    R(208,470,34,75,stage>=4?'#8a5a2b':null,stage>=4?null:ink,6);
+    E(905,300,95,42,stage>=4?'#ffffff':null,stage>=4?null:ink,5);
+    if(stage>=4)E(960,278,62,36,'#ffffff');
+  }
+  R(400,330,400,215,stage>=3?'#fff3e0':null,ink,7);
+  P([[365,335],[600,175],[835,335]],stage>=3?'#e8590c':null,ink,7);
+  if(stage>=5){
+    R(720,205,44,80,'#c92a2a',ink,5);
+    R(555,430,90,115,'#8a5a2b',ink,6);
+    R(440,375,75,75,'#a5d8ff',ink,6);R(685,375,75,75,'#a5d8ff',ink,6);
+  }
+  if(stage>=6){
+    C(628,492,8,'#ffd43b');
+    L(477,375,477,450,ink,5);L(440,412,515,412,ink,5);
+    L(722,375,722,450,ink,5);L(685,412,760,412,ink,5);
+    P([[560,545],[640,545],[690,675],[510,675]],'#e7d8b7');
+    [[120,600,'#e63946'],[300,625,'#f783ac'],[880,610,'#9775fa'],[1030,640,'#e63946'],[960,585,'#ffd43b']].forEach(function(f){
+      C(f[0],f[1],13,f[2]);C(f[0],f[1],5,'#fff3bf');
+    });
+    C(195,375,16,'#e63946');C(255,425,16,'#e63946');C(225,340,16,'#e63946');
+  }
+}
+
+function drawLandscape(stage){
+  var sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#4dabf7');sky.addColorStop(1,'#d6f0ff');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  if(stage>=2){
+    ctx.save();ctx.globalAlpha=.35;C(190,135,105,'#ffe066');ctx.restore();
+    C(190,135,68,'#ffd43b');
+  }
+  if(stage>=3){
+    E(830,120,130,46,'#ffffff');E(920,98,88,40,'#ffffff');E(745,102,70,34,'#ffffff');
+    E(430,90,85,34,'#ffffff');E(492,74,56,28,'#ffffff');
+  }
+  if(stage>=4){
+    P([[-40,560],[300,240],[520,470],[700,300],[1240,560]],'#748ffc');
+    P([[655,355],[700,300],[748,358],[718,378],[700,358],[680,380]],'#ffffff');
+    P([[255,300],[300,240],[348,302],[322,320],[300,300],[278,322]],'#ffffff');
+  }
+  if(stage>=5){
+    P([[420,560],[760,330],[1240,560]],'#5c7cfa');
+    P([[716,382],[760,330],[806,384],[778,402],[760,384],[740,404]],'#ffffff');
+  }
+  if(stage>=6){
+    ctx.beginPath();ctx.moveTo(0,675);ctx.lineTo(0,560);
+    ctx.quadraticCurveTo(350,470,700,545);ctx.quadraticCurveTo(1000,605,1200,560);
+    ctx.lineTo(1200,675);ctx.closePath();
+    ctx.fillStyle='#51cf66';ctx.fill();
+  }
+  if(stage>=7){
+    function pine(x,y,s){
+      P([[x-42*s,y],[x,y-105*s],[x+42*s,y]],'#2b8a3e');
+      P([[x-32*s,y-48*s],[x,y-140*s],[x+32*s,y-48*s]],'#37b24d');
+      R(x-8*s,y,16*s,34*s,'#8a5a2b');
+    }
+    pine(150,600,1);pine(245,625,.75);pine(1035,605,1.05);pine(1120,635,.7);
+    C(905,545,52,'#2f9e44');R(894,580,22,55,'#8a5a2b');
+  }
+  if(stage>=8){
+    ctx.strokeStyle='#33506b';ctx.lineWidth=5;
+    [[470,150],[545,118],[625,158]].forEach(function(b){
+      ctx.beginPath();ctx.arc(b[0]-24,b[1],24,Math.PI*1.15,Math.PI*1.85);ctx.stroke();
+      ctx.beginPath();ctx.arc(b[0]+24,b[1],24,Math.PI*1.15,Math.PI*1.85);ctx.stroke();
+    });
+    [[380,620,'#e63946'],[520,645,'#f783ac'],[680,625,'#ffd43b'],[790,650,'#9775fa'],[120,655,'#f783ac']].forEach(function(f){
+      C(f[0],f[1],12,f[2]);C(f[0],f[1],5,'#fff3bf');
+    });
+  }
+}
+
+function drawDots(stage){
+  ctx.fillStyle='#eaf6ff';ctx.fillRect(0,0,W,H);
+  dotField(850,['#74c0fc','#a5d8ff','#4dabf7','#ffffff'],
+    function(x,y){return y<450;},11,5,10);
+  if(stage>=2){
+    dotField(300,['#ffd43b','#ffe066','#fab005','#ffa94d'],
+      function(x,y){var dx=x-235,dy=y-155;return dx*dx+dy*dy<105*105;},22,6,11);
+  }
+  if(stage>=3){
+    dotField(650,['#9775fa','#748ffc','#b197fc','#5c7cfa'],
+      function(x,y){var top=470-80*Math.sin(x/W*Math.PI);return y>top&&y<top+120;},33,5,10);
+  }
+  if(stage>=4){
+    dotField(900,['#51cf66','#69db7c','#94d82d','#2f9e44'],
+      function(x,y){var top=545-55*Math.sin(x/W*Math.PI*1.2);return y>top;},44,5,11);
+  }
+  if(stage>=5){
+    dotField(120,['#8a5a2b','#a06a35','#6e4520'],
+      function(x,y){return x>888&&x<922&&y>400&&y<585;},55,5,9);
+    dotField(90,['#8a5a2b','#a06a35'],
+      function(x,y){return y>395&&y<470&&Math.abs((x-905)-(470-y)*0.55)<16;},56,5,8);
+    dotField(90,['#8a5a2b','#a06a35'],
+      function(x,y){return y>395&&y<470&&Math.abs((x-905)+(470-y)*0.55)<16;},57,5,8);
+  }
+  if(stage>=6){
+    dotField(520,['#2f9e44','#37b24d','#69db7c','#94d82d'],
+      function(x,y){var dx=x-905,dy=y-320;return dx*dx+dy*dy<145*145;},66,6,12);
+  }
+  if(stage>=7){
+    var spots=[[180,600],[360,635],[540,605],[700,645],[1060,620],[120,650],[820,600]];
+    spots.forEach(function(sp,i){
+      var cols=[['#e63946','#ffb3c1'],['#f783ac','#ffd6e7'],['#9775fa','#d0bfff'],['#ffd43b','#fff3bf']][i%4];
+      dotField(26,cols,function(x,y){var dx=x-sp[0],dy=y-sp[1];return dx*dx+dy*dy<30*30;},77+i,4,8);
+    });
+  }
+  if(stage>=8){
+    dotField(420,['#e7d8b7','#d9c49a','#f3e9d2'],
+      function(x,y){var t=(y-560)/115;return y>560&&Math.abs(x-(905-260*t))<34+70*t;},88,5,10);
+    dotField(90,['#ffffff','#fff3bf'],
+      function(x,y){return y<300;},99,3,6);
+  }
+}
+
+function drawNeon(stage){
+  var bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#0b1026');bg.addColorStop(1,'#1b2350');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  if(stage>=2){
+    ctx.save();ctx.shadowColor='#ffe066';ctx.shadowBlur=34;
+    C(1015,125,62,'#ffe066');ctx.restore();
+    C(1052,105,55,'#11173a');
+  }
+  if(stage>=3){
+    var rand=rng(99);
+    for(var i=0;i<70;i++){
+      var x=rand()*W,y=rand()*380,r=1.6+rand()*2.4;
+      C(x,y,r,'#ffffff');
+    }
+  }
+  if(stage>=4){
+    ctx.save();ctx.shadowColor='#ff4d8d';ctx.shadowBlur=36;
+    heartPath(430,330,185);
+    ctx.strokeStyle='#ff4d8d';ctx.lineWidth=13;ctx.stroke();
+    ctx.shadowBlur=12;ctx.strokeStyle='#ffd6e7';ctx.lineWidth=4;ctx.stroke();
+    ctx.restore();
+  }
+  var buildings=[[0,470,150],[160,520,120],[290,495,140],[700,505,130],[840,460,150],[1000,515,200]];
+  if(stage>=5){
+    buildings.forEach(function(b){R(b[0],b[1],b[2],H-b[1],'#0d1330');});
+  }
+  if(stage>=6){
+    var rand2=rng(7);
+    buildings.forEach(function(b){
+      for(var wy=b[1]+22;wy<H-24;wy+=36)
+        for(var wx=b[0]+16;wx<b[0]+b[2]-18;wx+=34)
+          if(rand2()>0.45)R(wx,wy,15,19,rand2()>0.3?'#22d3ee':'#ffe066');
+    });
+  }
+  if(stage>=7){
+    ctx.save();ctx.shadowColor='#22d3ee';ctx.shadowBlur=32;
+    starPath(905,330,105);
+    ctx.strokeStyle='#22d3ee';ctx.lineWidth=11;ctx.lineJoin='round';ctx.stroke();
+    ctx.shadowBlur=10;ctx.strokeStyle='#d3f9ff';ctx.lineWidth=3.5;ctx.stroke();
+    ctx.restore();
+    ctx.save();ctx.shadowColor='#ffd43b';ctx.shadowBlur=24;
+    L(790,478,1020,478,'#ffd43b',8);ctx.restore();
+  }
+  if(stage>=8){
+    ctx.save();ctx.globalAlpha=.55*state.opacity;ctx.shadowBlur=18;
+    ctx.shadowColor='#ff4d8d';L(250,612,610,612,'#ff4d8d',6);
+    L(320,642,540,642,'#ff4d8d',5);
+    ctx.shadowColor='#22d3ee';L(800,618,1010,618,'#22d3ee',6);
+    L(850,646,960,646,'#22d3ee',5);
+    ctx.restore();
+  }
+}
+
+function drawManga(stage){
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+  if(stage>=5){
+    ctx.fillStyle='#c9c9c9';
+    for(var y=86;y<600;y+=30)
+      for(var x=106+((y/30)%2)*15;x<1100;x+=30){
+        var dx=x-560,dy=y-345;
+        if(dx*dx+dy*dy<235*235)continue;
+        ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();
+      }
+  }
+  R(70,50,1060,575,null,'#111111',9);
+  /* shoulders + shirt */
+  ctx.beginPath();ctx.moveTo(395,625);ctx.quadraticCurveTo(430,520,560,512);
+  ctx.quadraticCurveTo(690,520,725,625);ctx.closePath();
+  ctx.fillStyle=stage>=4?'#111111':'#ffffff';ctx.fill();
+  ctx.strokeStyle='#111111';ctx.lineWidth=7;ctx.stroke();
+  if(stage>=4){P([[515,518],[605,518],[560,575]],'#ffffff');}
+  C(560,345,185,'#ffffff','#111111',7);
+  /* hair */
+  var hair=[[382,330],[372,205],[440,262],[462,150],[535,240],[575,132],[625,238],[688,148],[705,258],[762,198],[742,335],[688,278],[640,330],[592,272],[540,332],[488,275],[435,328]];
+  P(hair,stage>=3?'#111111':'#ffffff','#111111',7);
+  if(stage>=2){
+    E(495,385,26,42,'#111111');E(628,385,26,42,'#111111');
+    C(504,368,9,'#ffffff');C(637,368,9,'#ffffff');
+    ctx.beginPath();ctx.arc(455,345,34,Math.PI*1.12,Math.PI*1.72);
+    ctx.strokeStyle='#111111';ctx.lineWidth=7;ctx.stroke();
+    ctx.beginPath();ctx.arc(668,345,34,Math.PI*1.28,Math.PI*1.88);ctx.stroke();
+    L(560,415,552,438,'#111111',5);
+    ctx.beginPath();ctx.arc(560,448,42,0.12*Math.PI,0.88*Math.PI);
+    ctx.lineWidth=7;ctx.stroke();
+    for(var i=0;i<3;i++){
+      L(425+i*16,448,445+i*16,462,'#111111',4);
+      L(660+i*16,462,680+i*16,448,'#111111',4);
+    }
+  }
+  if(stage>=6){
+    P([[830,268],[790,345],[878,292]],'#ffffff','#111111',6);
+    E(945,185,150,88,'#ffffff','#111111',7);
+  }
+  if(stage>=7){
+    ctx.save();
+    ctx.fillStyle='#111111';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='700 62px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillText('加油！',945,190);
+    ctx.restore();
+  }
+  if(stage>=8){
+    ctx.strokeStyle='#111111';ctx.lineWidth=6;
+    [[120,110,240,190],[110,300,225,330],[130,540,245,480],[1090,560,975,495],[1085,400,985,385]].forEach(function(ln){
+      ctx.beginPath();ctx.moveTo(ln[0],ln[1]);ctx.lineTo(ln[2],ln[3]);ctx.stroke();
+    });
+    starPath(215,470,34);ctx.fillStyle='#111111';ctx.fill();
+    starPath(1010,470,26);ctx.fill();
+  }
+}
+
+function drawPoster(stage){
+  ctx.fillStyle='#e63946';ctx.fillRect(0,0,W,H);
+  if(stage>=2)C(1010,130,215,'#ffd43b');
+  if(stage>=3){
+    P([[0,675],[300,430],[470,675]],'#0f766e');
+    C(120,120,58,'#ffffff');
+    P([[1050,470],[1135,610],[965,610]],'#ffffff');
+    R(70,520,180,34,'#ffd43b');
+    R(70,572,120,34,'#ffffff');
+  }
+  if(stage>=4){
+    ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';
+    ctx.font='900 215px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillStyle='#8f1d2c';ctx.fillText('小畫家',128,338);
+    ctx.fillStyle='#ffffff';ctx.fillText('小畫家',112,322);
+    ctx.restore();
+  }
+  if(stage>=5){
+    ctx.save();
+    ctx.font='700 74px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillStyle='#ffe066';ctx.fillText('一起來畫畫！',122,448);
+    ctx.restore();
+  }
+  if(stage>=6){
+    L(122,478,640,478,'#ffffff',13);
+  }
+  if(stage>=7){
+    [[880,420,'#ffffff'],[960,360,'#0f766e'],[820,520,'#ffd43b'],[700,150,'#ffffff'],[760,250,'#0f766e']].forEach(function(s){
+      starPath(s[0],s[1],40);ctx.fillStyle=s[2];ctx.fill();
+    });
+    [[660,90],[1060,330],[900,580],[620,560]].forEach(function(pt){C(pt[0],pt[1],17,'#ffffff');});
+  }
+  if(stage>=8){
+    R(28,28,W-56,H-56,null,'#ffffff',10);
+    ctx.save();ctx.textAlign='right';
+    ctx.font='700 40px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillStyle='#ffffff';ctx.fillText('電腦課作品',W-64,H-58);
+    ctx.restore();
+  }
+}
+
+/* ---------- 筆刷畫風示範：用筆觸畫，不是平塗 ---------- */
+function brushPath(pts,brush,color,w,alpha){
+  alpha=(alpha==null?1:alpha);
+  var segs=[],total=0,i;
+  for(i=0;i<pts.length-1;i++){
+    var d=Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]);
+    segs.push(d);total+=d;
+  }
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  function strokeAll(width,a,dash,off){
+    ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=color;ctx.lineWidth=width;
+    if(dash)ctx.setLineDash(dash);
+    ctx.beginPath();
+    pts.forEach(function(p,j){
+      var x=p[0]+(off?off[0]:0),y=p[1]+(off?off[1]:0);
+      if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    });
+    ctx.stroke();ctx.restore();
+  }
+  function eachPoint(step,fn){
+    var done=0;
+    for(var s2=0;s2<segs.length;s2++){
+      var a=pts[s2],b=pts[s2+1],n=Math.max(1,Math.ceil(segs[s2]/step));
+      for(var k=0;k<=n;k++){
+        var t=k/n;
+        fn(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,(done+segs[s2]*t)/Math.max(1,total),
+           Math.atan2(b[1]-a[1],b[0]-a[0]));
+      }
+      done+=segs[s2];
+    }
+  }
+  if(brush==='watercolor'){
+    strokeAll(w*1.7,0.16*alpha);strokeAll(w,0.30*alpha);strokeAll(w*0.55,0.22*alpha);
+  }else if(brush==='marker'){
+    ctx.lineCap='square';strokeAll(w,0.45*alpha);
+  }else if(brush==='crayon'){
+    strokeAll(w,0.55*alpha,[3,6]);
+    var rand=rng(pts.length*131+Math.round(w*7));
+    ctx.fillStyle=color;
+    eachPoint(6,function(x,y){
+      for(var k=0;k<7;k++){
+        ctx.globalAlpha=alpha*(0.25+rand()*0.55);
+        ctx.beginPath();
+        ctx.arc(x+(rand()-.5)*w*1.7,y+(rand()-.5)*w*1.7,1.9,0,7);ctx.fill();
+      }
+    });
+  }else if(brush==='spray'){
+    var rand2=rng(pts.length*977+Math.round(w*13));
+    ctx.fillStyle=color;
+    eachPoint(10,function(x,y){
+      for(var k=0;k<16;k++){
+        var an=rand2()*Math.PI*2,d=Math.sqrt(rand2())*w*1.15;
+        ctx.globalAlpha=alpha*(0.3+rand2()*0.7);
+        ctx.fillRect(x+Math.cos(an)*d,y+Math.sin(an)*d,2.4,2.4);
+      }
+    });
+  }else if(brush==='oil'){
+    [-0.34,-0.17,0,0.17,0.34].forEach(function(off,idx){
+      ctx.save();
+      ctx.globalAlpha=alpha*(idx===2?0.95:0.72);
+      ctx.strokeStyle=shade(color,[0.7,0.87,1,1.15,0.8][idx]);
+      ctx.lineWidth=w*0.36;ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.beginPath();
+      pts.forEach(function(p,j){
+        var q=pts[Math.min(pts.length-1,j+1)],r=pts[Math.max(0,j-1)];
+        var an=Math.atan2(q[1]-r[1],q[0]-r[0])+Math.PI/2;
+        var x=p[0]+Math.cos(an)*w*off,y=p[1]+Math.sin(an)*w*off;
+        if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      });
+      ctx.stroke();ctx.restore();
+    });
+  }else if(brush==='pencilbrush'){
+    strokeAll(Math.max(2,w*0.16),0.62*alpha);
+    strokeAll(Math.max(1.6,w*0.12),0.3*alpha,null,[2.5,2]);
+  }else if(brush==='brushpen'||brush==='calligraphy'){
+    ctx.strokeStyle=color;ctx.globalAlpha=alpha;
+    var prev=null;
+    eachPoint(7,function(x,y,t,an){
+      var taper=0.22+0.78*Math.sin(Math.PI*Math.max(0.02,Math.min(0.98,t)));
+      var dir=brush==='calligraphy'?(0.42+1.05*Math.abs(Math.sin(an))):1;
+      var lw=Math.max(1.6,w*taper*dir);
+      if(prev){
+        ctx.lineWidth=lw;ctx.beginPath();
+        ctx.moveTo(prev[0],prev[1]);ctx.lineTo(x,y);ctx.stroke();
+      }
+      prev=[x,y];
+    });
+  }else{
+    strokeAll(w,alpha);
+  }
+  ctx.restore();
+}
+function wash(pts,color,alpha){
+  ctx.save();ctx.globalAlpha=alpha;
+  P(pts,color);ctx.restore();
+}
+function blob(x,y,r,color,alpha){
+  var g=ctx.createRadialGradient(x,y,r*0.1,x,y,r);
+  g.addColorStop(0,hexA(color,alpha));
+  g.addColorStop(0.78,hexA(color,alpha*0.55));
+  g.addColorStop(1,hexA(color,0));
+  ctx.save();ctx.fillStyle=g;
+  ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.restore();
+}
+function arcPts(cx,cy,r,a0,a1,n){
+  var pts=[];
+  for(var i=0;i<=n;i++){var a=a0+(a1-a0)*i/n;pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}
+  return pts;
+}
+
+function drawWaterGarden(stage){
+  ctx.fillStyle='#fdfefe';ctx.fillRect(0,0,W,H);
+  blob(300,150,330,'#74c0fc',0.5);blob(760,120,380,'#a5d8ff',0.45);blob(1080,200,300,'#d0ebff',0.5);
+  if(stage>=2){
+    blob(215,140,120,'#ffd43b',0.75);blob(215,140,72,'#ffe066',0.8);
+  }
+  if(stage>=3){
+    brushPath([[520,150],[650,118],[790,140],[900,112]],'watercolor','#ffffff',52,0.9);
+    brushPath([[180,255],[330,228],[470,250]],'watercolor','#ffffff',40,0.8);
+  }
+  if(stage>=4){
+    wash([[0,675],[0,500],[300,430],[620,500],[900,445],[1200,510],[1200,675]],'#69db7c',0.42);
+    wash([[0,675],[0,575],[360,515],[760,580],[1200,540],[1200,675]],'#37b24d',0.38);
+    brushPath([[0,505],[300,435],[620,505],[900,450],[1200,515]],'watercolor','#2f9e44',26,0.8);
+  }
+  if(stage>=5){
+    [[220,540],[430,590],[660,545],[880,600],[1040,540]].forEach(function(f,i){
+      brushPath([[f[0],f[1]+95],[f[0]+8,f[1]+45],[f[0],f[1]]],'watercolor','#2f9e44',13,0.9);
+      var cols=['#f783ac','#9775fa','#e63946','#ffa94d','#f06595'];
+      for(var k=0;k<6;k++){
+        var a=k*Math.PI/3;
+        blob(f[0]+Math.cos(a)*34,f[1]+Math.sin(a)*30,40,cols[i],0.62);
+      }
+      blob(f[0],f[1],26,'#ffd43b',0.85);
+    });
+  }
+  if(stage>=6){
+    blob(1010,330,120,'#94d82d',0.5);blob(955,375,85,'#69db7c',0.5);blob(1070,378,85,'#51cf66',0.5);
+    brushPath([[1012,470],[1006,400],[1012,345]],'watercolor','#8a5a2b',20,0.9);
+  }
+  if(stage>=7){
+    [[350,330],[560,285],[760,345]].forEach(function(b){
+      blob(b[0]-26,b[1],34,'#b197fc',0.65);blob(b[0]+26,b[1],34,'#ffa8c5',0.65);
+      brushPath([[b[0],b[1]-22],[b[0],b[1]+24]],'watercolor','#5b3a10',7,0.9);
+    });
+  }
+  if(stage>=8){
+    var rand=rng(31);
+    for(var i=0;i<46;i++)
+      blob(40+rand()*1120,470+rand()*180,15+rand()*17,
+        ['#f783ac','#ffd43b','#9775fa','#ffffff'][i%4],0.55);
+    brushPath([[120,640],[420,612],[760,640],[1090,610]],'watercolor','#1c7ed6',18,0.55);
+  }
+}
+
+function drawOilStill(stage){
+  ctx.fillStyle='#4a2c4d';ctx.fillRect(0,0,W,H);
+  for(var y=36;y<470;y+=52)
+    brushPath([[-20,y],[400,y-12],[800,y+8],[1220,y-8]],'oil',y%104<52?'#6d3b63':'#5b3a5e',46,0.9);
+  if(stage>=2){
+    R(0,478,W,197,'#7a4a24');
+    for(var y2=512;y2<675;y2+=42)
+      brushPath([[-20,y2],[420,y2-8],[820,y2+6],[1220,y2-6]],'oil','#8a5a2b',36,0.95);
+    brushPath([[0,482],[1200,482]],'oil','#a06a35',16,0.95);
+  }
+  if(stage>=3){
+    wash([[520,478],[500,360],[545,275],[655,275],[700,360],[680,478]],'#1c7ed6',1);
+    brushPath([[545,290],[525,380],[545,465]],'oil','#4dabf7',42,0.95);
+    brushPath([[655,290],[678,380],[660,465]],'oil','#1864ab',40,0.95);
+    brushPath([[600,285],[592,380],[600,470]],'oil','#74c0fc',30,0.85);
+    E(600,272,58,17,'#1864ab');E(600,268,44,12,'#0b3d66');
+  }
+  if(stage>=4){
+    [[600,205],[512,238],[688,238],[556,158],[648,160]].forEach(function(f){
+      brushPath([[600,272],[f[0],f[1]+26]],'oil','#2f9e44',13,0.95);
+      brushPath([[(600+f[0])/2,(272+f[1])/2],[(600+f[0])/2+(f[0]<600?-52:52),(272+f[1])/2-26]],'oil','#37b24d',17,0.9);
+    });
+  }
+  if(stage>=5){
+    [[600,205],[512,238],[688,238],[556,158],[648,160]].forEach(function(f,i){
+      var cols=['#e63946','#f783ac','#ffd43b','#ff922b','#9775fa'];
+      for(var k=0;k<6;k++){
+        var a=k*Math.PI/3+i;
+        C(f[0]+Math.cos(a)*30,f[1]+Math.sin(a)*27,27,cols[i]);
+        brushPath([[f[0]+Math.cos(a)*14,f[1]+Math.sin(a)*12],
+                   [f[0]+Math.cos(a)*38,f[1]+Math.sin(a)*34]],'oil',cols[i],20,0.95);
+      }
+      C(f[0],f[1],17,'#fff3bf');
+    });
+  }
+  if(stage>=6){
+    C(385,432,62,'#e63946');C(820,438,58,'#ff922b');C(905,452,46,'#ffd43b');
+    brushPath([[345,398],[385,382],[425,400]],'oil','#ff8787',24,0.95);
+    brushPath([[782,406],[820,392],[856,408]],'oil','#ffc078',22,0.95);
+    brushPath([[385,372],[392,348]],'oil','#5b3a10',11,1);
+    brushPath([[820,382],[828,358]],'oil','#5b3a10',11,1);
+  }
+  if(stage>=7){
+    blob(385,505,95,'#3d2410',0.35);blob(845,508,105,'#3d2410',0.35);blob(600,500,130,'#3d2410',0.3);
+  }
+  if(stage>=8){
+    brushPath([[548,320],[538,405]],'oil','#d0ebff',15,0.95);
+    brushPath([[355,415],[372,398]],'oil','#ffe3e3',13,0.95);
+    brushPath([[792,422],[808,406]],'oil','#fff4e6',12,0.95);
+    [[250,180],[950,150],[1050,300],[160,320]].forEach(function(s){
+      brushPath([[s[0]-26,s[1]],[s[0]+26,s[1]]],'oil','#ffd43b',13,0.9);
+      brushPath([[s[0],s[1]-26],[s[0],s[1]+26]],'oil','#ffd43b',13,0.9);
+    });
+  }
+}
+
+function drawCrayonDoodle(stage){
+  ctx.fillStyle='#fffdf2';ctx.fillRect(0,0,W,H);
+  brushPath(arcPts(185,150,72,0,Math.PI*2,36),'crayon','#ffb703',17,0.95);
+  for(var i=0;i<8;i++){
+    var a=i*Math.PI/4;
+    brushPath([[185+Math.cos(a)*92,150+Math.sin(a)*92],
+               [185+Math.cos(a)*132,150+Math.sin(a)*132]],'crayon','#ffb703',14,0.95);
+  }
+  C(162,138,8,'#5b3a10');C(208,138,8,'#5b3a10');
+  brushPath(arcPts(185,158,34,0.15*Math.PI,0.85*Math.PI,16),'crayon','#5b3a10',9,0.95);
+  if(stage>=2){
+    brushPath([[420,330],[620,190],[820,330]],'crayon','#e63946',22,0.95);
+    brushPath([[465,320],[465,545],[775,545],[775,320]],'crayon','#4361ee',19,0.95);
+    brushPath([[575,545],[575,425],[665,425],[665,545]],'crayon','#8a5a2b',16,0.95);
+    brushPath([[500,375],[555,375],[555,430],[500,430],[500,375]],'crayon','#1c7ed6',13,0.95);
+    brushPath([[685,375],[740,375],[740,430],[685,430],[685,375]],'crayon','#1c7ed6',13,0.95);
+  }
+  if(stage>=3){
+    var pts=[];
+    for(var x=0;x<=1200;x+=48)pts.push([x,600+((x/48)%2?-26:8)]);
+    brushPath(pts,'crayon','#37b24d',17,0.95);
+    brushPath([[0,648],[1200,648]],'crayon','#69db7c',22,0.8);
+    [[150,585],[330,600],[900,590],[1080,605]].forEach(function(f,i){
+      brushPath([[f[0],f[1]+45],[f[0],f[1]]],'crayon','#2f9e44',10,0.95);
+      C(f[0],f[1]-8,17,['#f783ac','#e63946','#9775fa','#ffa94d'][i]);
+    });
+  }
+  if(stage>=4){
+    brushPath([[985,545],[985,405]],'crayon','#8a5a2b',24,0.95);
+    brushPath(arcPts(985,330,88,0,Math.PI*2,36),'crayon','#2f9e44',19,0.95);
+    brushPath(arcPts(985,330,52,0,Math.PI*2,28),'crayon','#69db7c',16,0.85);
+    C(945,305,14,'#e63946');C(1025,345,14,'#e63946');C(985,275,14,'#e63946');
+  }
+  if(stage>=5){
+    ['#e63946','#ff922b','#ffd43b','#37b24d','#4361ee'].forEach(function(c,i){
+      brushPath(arcPts(905,300,215-i*26,Math.PI,Math.PI*1.72,30),'crayon',c,17,0.9);
+    });
+    brushPath([[330,150],[420,128],[510,150]],'crayon','#74c0fc',16,0.9);
+    brushPath([[380,185],[460,168],[540,185]],'crayon','#a5d8ff',14,0.9);
+  }
+  if(stage>=6){
+    [[250,300],[1050,520],[180,470]].forEach(function(b){
+      brushPath([[b[0]-30,b[1]],[b[0]-6,b[1]-18],[b[0]+8,b[1]]],'crayon','#5b3a10',9,0.95);
+      brushPath([[b[0]+8,b[1]],[b[0]+24,b[1]-18],[b[0]+48,b[1]]],'crayon','#5b3a10',9,0.95);
+    });
+    ctx.save();ctx.font='700 44px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillStyle='#e63946';ctx.fillText('我的家',520,625);ctx.restore();
+  }
+}
+
+function drawSprayGalaxy(stage){
+  var bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#070b24');bg.addColorStop(1,'#1b2350');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  brushPath([[140,300],[330,190],[540,250],[720,150]],'spray','#9775fa',95,0.75);
+  brushPath([[240,380],[470,300],[700,360]],'spray','#5c7cfa',80,0.65);
+  if(stage>=2){
+    brushPath([[760,420],[950,320],[1120,400]],'spray','#22d3ee',85,0.65);
+    brushPath([[420,150],[620,90],[850,150]],'spray','#f783ac',70,0.55);
+    brushPath([[120,520],[380,460],[640,530]],'spray','#4361ee',75,0.55);
+  }
+  if(stage>=3){
+    var rand=rng(2024);
+    for(var i=0;i<170;i++){
+      var x=rand()*W,y=rand()*H;
+      C(x,y,1.4+rand()*2.6,'#ffffff');
+    }
+  }
+  if(stage>=4){
+    [[180,120],[520,80],[900,110],[1080,250],[330,470],[760,540]].forEach(function(s){
+      brushPath([[s[0]-24,s[1]],[s[0]+24,s[1]]],'spray','#ffffff',9,0.95);
+      brushPath([[s[0],s[1]-24],[s[0],s[1]+24]],'spray','#ffffff',9,0.95);
+    });
+  }
+  if(stage>=5){
+    C(905,430,105,'#f783ac');
+    brushPath(arcPts(905,430,105,Math.PI*0.7,Math.PI*1.45,26),'spray','#ffd6e7',42,0.8);
+    brushPath([[815,470],[905,492],[995,462]],'spray','#d6336c',36,0.8);
+  }
+  if(stage>=6){
+    ctx.save();ctx.translate(905,430);ctx.rotate(-0.24);
+    ctx.beginPath();ctx.ellipse(0,0,185,42,0,0,7);
+    ctx.strokeStyle='#ffd43b';ctx.lineWidth=17;ctx.globalAlpha=0.9;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(0,0,215,52,0,0,7);
+    ctx.strokeStyle='#ffe066';ctx.lineWidth=8;ctx.globalAlpha=0.65;ctx.stroke();
+    ctx.restore();
+  }
+  if(stage>=7){
+    C(225,505,58,'#e9ecef');
+    brushPath(arcPts(225,505,58,Math.PI*0.65,Math.PI*1.4,22),'spray','#ffffff',30,0.85);
+    C(205,488,13,'#ced4da');C(248,522,10,'#ced4da');C(232,478,8,'#dee2e6');
+    brushPath([[470,545],[560,500],[650,545]],'spray','#ffa94d',30,0.85);
+  }
+  if(stage>=8){
+    wash([[0,675],[0,610],[300,575],[650,620],[950,585],[1200,625],[1200,675]],'#0d1330',1);
+    brushPath([[0,612],[300,578],[650,622],[950,588],[1200,627]],'spray','#22d3ee',17,0.8);
+    ctx.save();ctx.font='700 46px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillStyle='#ffffff';ctx.fillText('銀河探險',72,92);ctx.restore();
+  }
+}
+
+function drawCalligraphyBamboo(stage){
+  ctx.fillStyle='#f7f3e8';ctx.fillRect(0,0,W,H);
+  brushPath([[430,675],[438,480],[432,300],[440,110]],'calligraphy','#2b8a3e',34,0.95);
+  brushPath([[565,675],[558,500],[566,330],[560,175]],'calligraphy','#37b24d',27,0.92);
+  if(stage>=2){
+    [520,355,195].forEach(function(y){brushPath([[408,y],[462,y-6]],'calligraphy','#1e5c2a',15,0.95);});
+    [540,380].forEach(function(y){brushPath([[540,y],[588,y-5]],'calligraphy','#1e5c2a',13,0.95);});
+  }
+  if(stage>=3){
+    brushPath([[300,675],[308,520],[302,390]],'calligraphy','#94d82d',19,0.85);
+    [560,455].forEach(function(y){brushPath([[282,y],[322,y-4]],'calligraphy','#5c940d',11,0.9);});
+  }
+  if(stage>=4){
+    var leaves=[
+      [[438,150],[560,88],[700,82]],[[440,215],[575,180],[705,196]],
+      [[436,285],[555,275],[665,300]],[[562,220],[680,150],[800,140]],
+      [[564,300],[685,272],[790,292]],[[434,180],[330,105],[215,92]],
+      [[436,255],[320,215],[210,228]],[[305,430],[200,375],[105,382]],
+      [[562,385],[670,345],[765,358]],[[438,370],[545,345],[640,362]]];
+    leaves.forEach(function(lf,i){
+      if(stage<5&&[0,1,3,5].indexOf(i)<0)return;
+      brushPath(lf,'calligraphy',i%3?'#2f9e44':'#37b24d',23,0.94);
+    });
+  }
+  if(stage>=6){
+    brushPath([[705,675],[760,600],[850,585],[930,640],[945,675]],'calligraphy','#868e96',30,0.9);
+    brushPath([[745,640],[830,618],[905,645]],'calligraphy','#adb5bd',19,0.85);
+    brushPath([[120,675],[180,622],[265,630],[300,675]],'calligraphy','#868e96',24,0.85);
+  }
+  if(stage>=7){
+    ctx.save();ctx.fillStyle='#222222';ctx.textAlign='center';
+    ctx.font='700 92px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillText('竹',975,205);
+    ctx.font='700 44px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillText('節節高升',975,278);
+    ctx.restore();
+    brushPath([[900,318],[1050,318]],'calligraphy','#c92a2a',11,0.95);
+  }
+  if(stage>=8){
+    R(1018,470,86,86,'#c92a2a');
+    ctx.save();ctx.fillStyle='#ffffff';ctx.textAlign='center';
+    ctx.font='700 52px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillText('畫',1061,532);ctx.restore();
+    [[180,150],[245,112]].forEach(function(b){
+      brushPath([[b[0]-34,b[1]],[b[0]-8,b[1]-22],[b[0]+10,b[1]]],'calligraphy','#333333',10,0.95);
+      brushPath([[b[0]+10,b[1]],[b[0]+30,b[1]-22],[b[0]+56,b[1]]],'calligraphy','#333333',10,0.95);
+    });
+  }
+}
+
+function drawBrushpenLandscape(stage){
+  ctx.fillStyle='#eef4f1';ctx.fillRect(0,0,W,H);
+  blob(985,130,95,'#e8590c',0.55);C(985,130,56,'#e8590c');
+  if(stage>=2)
+    brushPath([[60,470],[300,215],[470,405],[640,180],[850,420],[1140,255]],'brushpen','#234236',17,0.95);
+  if(stage>=3){
+    wash([[60,470],[300,215],[470,405],[640,180],[850,420],[1140,255],[1200,675],[0,675]],'#5c7c6e',0.55);
+    brushPath([[60,470],[300,215],[470,405],[640,180],[850,420],[1140,255]],'brushpen','#234236',13,0.9);
+  }
+  if(stage>=4){
+    brushPath([[150,520],[380,330],[560,490],[760,300],[980,500]],'brushpen','#2f5245',14,0.9);
+    wash([[150,675],[150,520],[380,330],[560,490],[760,300],[980,500],[1050,675]],'#40685a',0.5);
+    brushPath([[150,520],[380,330],[560,490],[760,300],[980,500]],'brushpen','#234236',11,0.85);
+  }
+  if(stage>=5){
+    brushPath([[0,585],[300,548],[620,588],[920,552],[1200,590]],'brushpen','#74c0fc',24,0.85);
+    brushPath([[120,632],[430,606],[760,634],[1080,608]],'brushpen','#a5d8ff',17,0.8);
+    brushPath([[300,215],[338,262],[300,300],[262,262],[300,215]],'brushpen','#ffffff',12,0.95);
+    brushPath([[640,180],[682,232],[640,272],[600,230],[640,180]],'brushpen','#ffffff',12,0.95);
+  }
+  if(stage>=6){
+    brushPath([[205,640],[212,520]],'brushpen','#5b3a10',17,0.95);
+    [[212,430,95],[212,485,78],[212,535,60]].forEach(function(t){
+      brushPath([[t[0]-t[2],t[1]+62],[t[0],t[1]],[t[0]+t[2],t[1]+62]],'brushpen','#1e5c2a',19,0.95);
+    });
+    brushPath([[1010,645],[1016,545]],'brushpen','#5b3a10',14,0.95);
+    [[1016,478,72],[1016,525,58]].forEach(function(t){
+      brushPath([[t[0]-t[2],t[1]+50],[t[0],t[1]],[t[0]+t[2],t[1]+50]],'brushpen','#2b8a3e',16,0.95);
+    });
+  }
+  if(stage>=7){
+    brushPath([[0,455],[360,425],[760,458],[1200,428]],'brushpen','#ffffff',42,0.55);
+    brushPath([[0,505],[420,478],[860,508],[1200,482]],'brushpen','#ffffff',34,0.45);
+    [[430,140],[520,105],[615,150]].forEach(function(b){
+      brushPath([[b[0]-36,b[1]],[b[0]-8,b[1]-24],[b[0]+10,b[1]]],'brushpen','#234236',9,0.95);
+      brushPath([[b[0]+10,b[1]],[b[0]+30,b[1]-24],[b[0]+58,b[1]]],'brushpen','#234236',9,0.95);
+    });
+  }
+  if(stage>=8){
+    ctx.save();ctx.fillStyle='#234236';
+    ctx.font='700 58px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillText('山水之間',78,112);ctx.restore();
+    brushPath([[80,140],[330,140]],'brushpen','#e8590c',12,0.95);
+    R(1082,548,66,66,'#c92a2a');
+    ctx.save();ctx.fillStyle='#fff';ctx.textAlign='center';
+    ctx.font='700 40px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillText('印',1115,596);ctx.restore();
+  }
+}
+
+function drawMarkerPoster(stage){
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+  brushPath([[0,105],[1200,105]],'marker','#ffe066',105,1);
+  brushPath([[0,215],[1200,215]],'marker','#ffd43b',58,0.85);
+  if(stage>=2){
+    brushPath([[0,610],[1200,610]],'marker','#a5d8ff',110,1);
+    C(1015,390,128,'rgba(255,135,135,0.75)');
+    brushPath(arcPts(1015,390,128,0,Math.PI*2,40),'marker','#e63946',24,0.9);
+    brushPath([[90,470],[520,470]],'marker','#b2f2bb',54,0.9);
+  }
+  if(stage>=3){
+    ctx.save();ctx.fillStyle='#1b1b1b';
+    ctx.font='900 168px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillText('運動會',105,205);ctx.restore();
+  }
+  if(stage>=4){
+    brushPath([[112,292],[700,292]],'marker','#e63946',34,1);
+    ctx.save();ctx.fillStyle='#1c7ed6';
+    ctx.font='700 76px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillText('一起來加油！',112,425);ctx.restore();
+  }
+  if(stage>=5){
+    [[790,330],[905,255],[700,500]].forEach(function(s,i){
+      starPath(s[0],s[1],52);
+      ctx.fillStyle=['rgba(255,212,59,0.85)','rgba(151,117,250,0.8)','rgba(34,211,238,0.75)'][i];
+      ctx.fill();
+    });
+    ctx.save();ctx.fillStyle='#ffffff';ctx.textAlign='center';
+    ctx.font='900 58px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillText('GO!',1015,412);ctx.restore();
+  }
+  if(stage>=6){
+    brushPath([[36,36],[1164,36],[1164,639],[36,639],[36,36]],'marker','#1b1b1b',17,0.9);
+    ctx.save();ctx.fillStyle='#1b1b1b';ctx.textAlign='right';
+    ctx.font='700 42px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillText('三年二班',1125,625);ctx.restore();
+  }
+}
+
+function drawPencilSketch(stage){
+  ctx.fillStyle='#fdfdfa';ctx.fillRect(0,0,W,H);
+  var outline=[[600,215],[505,150],[380,190],[330,330],[385,490],[520,560],[600,540],
+               [680,560],[815,490],[870,330],[820,190],[695,150],[600,215]];
+  brushPath(outline,'pencilbrush','#555555',22,1);
+  if(stage>=2){
+    brushPath([[600,215],[612,150],[648,105]],'pencilbrush','#555555',26,1);
+  }
+  if(stage>=3){
+    brushPath([[618,150],[700,92],[792,105],[742,172],[655,180],[618,150]],'pencilbrush','#666666',20,1);
+    brushPath([[640,142],[740,118]],'pencilbrush','#888888',14,1);
+  }
+  if(stage>=4){
+    for(var i=0;i<9;i++){
+      var y=235+i*36;
+      brushPath([[700+i*6,y],[838-i*10,y+62]],'pencilbrush','#777777',15,0.9);
+    }
+  }
+  if(stage>=5){
+    for(var j=0;j<8;j++){
+      var y2=250+j*38;
+      brushPath([[842-j*12,y2],[706+j*4,y2+66]],'pencilbrush','#999999',13,0.85);
+    }
+  }
+  if(stage>=6){
+    for(var k=0;k<6;k++)
+      brushPath([[372+k*8,300+k*34],[452+k*6,362+k*32]],'pencilbrush','#aaaaaa',13,0.8);
+  }
+  if(stage>=7){
+    brushPath([[425,255],[392,350],[405,445]],'pencilbrush','#cccccc',34,0.9);
+    E(600,592,275,30,'#e3e3e3');
+    for(var m=0;m<7;m++)
+      brushPath([[390+m*58,600],[500+m*58,600]],'pencilbrush','#bbbbbb',14,0.85);
+  }
+  if(stage>=8){
+    ctx.save();ctx.fillStyle='#777777';ctx.textAlign='right';
+    ctx.font='italic 700 40px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillText('蘋果素描',1090,625);ctx.restore();
+    brushPath([[880,640],[1095,640]],'pencilbrush','#999999',14,1);
+    [[180,160],[1020,180]].forEach(function(s){
+      brushPath([[s[0]-28,s[1]],[s[0]+28,s[1]]],'pencilbrush','#aaaaaa',13,1);
+      brushPath([[s[0],s[1]-28],[s[0],s[1]+28]],'pencilbrush','#aaaaaa',13,1);
+    });
+  }
+}
+
+function drawBrushBear(stage){
+  ctx.fillStyle='#fff4e6';ctx.fillRect(0,0,W,H);
+  C(405,185,105,'#b07d4f');C(795,185,105,'#b07d4f');
+  C(405,185,54,'#e8c39a');C(795,185,54,'#e8c39a');
+  C(600,385,235,'#c98d54');
+  brushPath(arcPts(600,385,235,Math.PI*0.15,Math.PI*0.85,30),'brush','#a8743f',26,0.8);
+  if(stage>=2){
+    E(600,475,128,92,'#f3ddc0');
+    brushPath([[600,430],[600,478]],'brush','#5b3a10',13,0.95);
+    E(600,425,42,30,'#5b3a10');
+    brushPath(arcPts(562,478,38,0.1*Math.PI,0.9*Math.PI,16),'brush','#5b3a10',12,0.95);
+    brushPath(arcPts(638,478,38,0.1*Math.PI,0.9*Math.PI,16),'brush','#5b3a10',12,0.95);
+  }
+  if(stage>=3){
+    C(500,350,27,'#222222');C(700,350,27,'#222222');
+    C(510,340,9,'#ffffff');C(710,340,9,'#ffffff');
+    brushPath(arcPts(500,315,42,Math.PI*1.12,Math.PI*1.72,14),'brush','#5b3a10',13,0.95);
+    brushPath(arcPts(700,315,42,Math.PI*1.28,Math.PI*1.88,14),'brush','#5b3a10',13,0.95);
+  }
+  if(stage>=4){
+    ctx.save();ctx.globalAlpha=0.8;
+    C(425,450,42,'#f7a8b8');C(775,450,42,'#f7a8b8');ctx.restore();
+    [[600,215],[520,232],[680,232]].forEach(function(p){
+      brushPath([[p[0],p[1]-26],[p[0]+6,p[1]+22]],'brush','#a8743f',17,0.9);
+    });
+  }
+  if(stage>=5){
+    P([[600,610],[505,560],[505,660]],'#e63946');
+    P([[600,610],[695,560],[695,660]],'#e63946');
+    C(600,610,30,'#c2255c');
+    brushPath([[545,588],[575,605]],'brush','#ffb3c1',13,0.95);
+    brushPath([[655,588],[625,605]],'brush','#ffb3c1',13,0.95);
+  }
+  if(stage>=6){
+    [[170,150],[1030,140],[160,520],[1050,530]].forEach(function(s){
+      starPath(s[0],s[1],42);ctx.fillStyle='#ffd43b';ctx.fill();
+    });
+    ctx.save();ctx.fillStyle='#8a5a2b';ctx.textAlign='center';
+    ctx.font='700 48px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillText('小熊你好！',600,82);ctx.restore();
+  }
+}
+
+function drawCombo(stage){
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+  /* 1 模擬鉛筆草稿 */
+  brushPath(arcPts(215,150,68,0,Math.PI*2,32),'pencilbrush','#888888',20,1);
+  brushPath([[40,520],[330,255],[520,455],[700,235],[940,470],[1160,330]],'pencilbrush','#888888',20,1);
+  brushPath([[0,575],[360,530],[760,578],[1200,540]],'pencilbrush','#999999',18,1);
+  brushPath([[985,560],[990,390]],'pencilbrush','#888888',20,1);
+  brushPath(arcPts(990,300,105,0,Math.PI*2,32),'pencilbrush','#999999',18,1);
+  if(stage>=2){
+    /* 2 水彩天空 */
+    blob(320,150,420,'#74c0fc',0.5);blob(820,120,450,'#a5d8ff',0.45);
+  }
+  if(stage>=3){
+    /* 3 水彩太陽與雲 */
+    blob(215,150,105,'#ffd43b',0.75);blob(215,150,64,'#ffe066',0.85);
+    brushPath([[480,150],[640,118],[800,145]],'watercolor','#ffffff',48,0.9);
+    brushPath([[560,205],[700,182],[830,202]],'watercolor','#ffffff',36,0.75);
+  }
+  if(stage>=4){
+    /* 4 油畫山 */
+    wash([[40,540],[330,255],[520,455],[700,235],[940,470],[1160,330],[1200,560],[0,560]],'#748ffc',0.92);
+    brushPath([[330,255],[420,360],[500,445]],'oil','#5c7cfa',52,0.95);
+    brushPath([[700,235],[800,350],[915,460]],'oil','#4c6ef5',52,0.95);
+    brushPath([[150,445],[330,270],[470,420]],'oil','#91a7ff',40,0.9);
+    P([[700,235],[752,298],[716,322],[700,300],[684,324],[648,296]],'#ffffff');
+    brushPath([[700,242],[742,292]],'oil','#ffffff',22,0.95);
+    brushPath([[700,242],[660,290]],'oil','#e7f5ff',20,0.95);
+    P([[330,255],[376,310],[344,332],[330,312],[315,334],[284,306]],'#ffffff');
+    brushPath([[330,262],[366,304]],'oil','#ffffff',20,0.95);
+    brushPath([[330,262],[296,300]],'oil','#e7f5ff',18,0.95);
+  }
+  if(stage>=5){
+    /* 5 蠟筆草地 */
+    wash([[0,675],[0,565],[360,522],[760,572],[1200,535],[1200,675]],'#69db7c',0.9);
+    var pts=[];
+    for(var x=0;x<=1200;x+=52)pts.push([x,585+((x/52)%2?-24:6)]);
+    brushPath(pts,'crayon','#2f9e44',18,0.95);
+    brushPath([[0,640],[1200,640]],'crayon','#37b24d',24,0.85);
+    [[180,600],[420,622],[660,602],[860,628]].forEach(function(f,i){
+      C(f[0],f[1],16,['#f783ac','#e63946','#9775fa','#ffa94d'][i]);
+      C(f[0],f[1],6,'#fff3bf');
+    });
+  }
+  if(stage>=6){
+    /* 6 噴槍櫻花 */
+    dotField(1500,['#f783ac','#ffa8c5','#f06595','#ffd6e7'],
+      function(x,y){var dx=x-990,dy=y-300;return dx*dx+dy*dy<112*112;},4242,2,4.2);
+    brushPath(arcPts(990,300,105,0,Math.PI*2,32),'spray','#f783ac',60,0.9);
+    brushPath([[900,360],[990,285],[1085,355]],'spray','#ffa8c5',62,0.85);
+    brushPath([[820,470],[950,430],[1090,475]],'spray','#f783ac',34,0.75);
+    brushPath([[140,420],[300,385],[460,425]],'spray','#ffffff',30,0.7);
+  }
+  if(stage>=7){
+    /* 7 毛筆樹幹 */
+    brushPath([[988,585],[994,460],[986,365]],'calligraphy','#5b3a10',17,0.97);
+    brushPath([[990,430],[905,360]],'calligraphy','#5b3a10',12,0.95);
+    brushPath([[990,415],[1075,345]],'calligraphy','#5b3a10',12,0.95);
+  }
+  if(stage>=8){
+    /* 8 毛筆刷雲與鳥 */
+    brushPath([[520,105],[650,78],[790,100]],'brushpen','#ffffff',30,0.9);
+    brushPath([[600,140],[720,118],[845,138]],'brushpen','#ffffff',22,0.8);
+    [[455,225],[545,195],[640,232]].forEach(function(b){
+      brushPath([[b[0]-32,b[1]],[b[0]-7,b[1]-21],[b[0]+9,b[1]]],'brushpen','#234236',9,0.95);
+      brushPath([[b[0]+9,b[1]],[b[0]+27,b[1]-21],[b[0]+52,b[1]]],'brushpen','#234236',9,0.95);
+    });
+  }
+  if(stage>=9){
+    /* 9 標記標題 */
+    brushPath([[70,88],[430,88]],'marker','#ffe066',66,1.8);
+    ctx.save();ctx.fillStyle='#1b1b1b';
+    ctx.font='900 62px "Microsoft JhengHei","PingFang TC",sans-serif';
+    ctx.fillText('春天來了',88,112);ctx.restore();
+    brushPath([[88,148],[410,148]],'marker','#e63946',17,1);
+  }
+  if(stage>=10){
+    /* 10 筆刷補細節：小路石頭、草叢、花心 */
+    [[620,650,46],[700,622,40],[775,600,34],[845,585,28],[905,578,23]].forEach(function(st){
+      E(st[0],st[1],st[2],st[2]*0.42,'#e7d8b7');
+      brushPath([[st[0]-st[2]*0.7,st[1]-4],[st[0]+st[2]*0.7,st[1]-4]],'brush','#d9c49a',9,0.9);
+    });
+    [[120,625],[300,648],[520,628],[1080,640]].forEach(function(g){
+      brushPath([[g[0],g[1]],[g[0]-16,g[1]-34]],'brush','#2b8a3e',10,0.95);
+      brushPath([[g[0]+14,g[1]],[g[0]+16,g[1]-40]],'brush','#37b24d',10,0.95);
+      brushPath([[g[0]+28,g[1]],[g[0]+46,g[1]-30]],'brush','#2b8a3e',10,0.95);
+    });
+    [[180,600],[420,622],[660,602],[860,628]].forEach(function(f){
+      C(f[0],f[1],7,'#fff3bf');
+    });
+    brushPath(arcPts(215,150,84,0,Math.PI*2,36),'brush','#fab005',10,0.85);
+  }
+}
+
+var STYLES=[
+ {name:'卡通平塗',draw:drawCartoon,
+  steps:[['pencil','鉛筆選深棕色，畫兩隻三角形耳朵和一個大圓臉，線要連起來、不要有缺口','#5b3a10','#ffffff'],
+         ['pencil','再畫內耳的小三角形，和嘴巴周圍的橢圓，一樣把線封閉','#5b3a10','#ffffff'],
+         ['fill','填滿：先點背景換淺藍色，再點臉和耳朵換橘色；顏色漏出去代表輪廓有缺口，先 Ctrl+Z 再補線','#ffb347','#bfe8ff'],
+         ['fill','填滿內耳粉紅色、嘴巴周圍奶油色，再用筆刷畫額頭三條深橘色條紋','#f4a7b9','#fff3e0'],
+         ['brush','筆刷選黑色畫兩隻眼睛和嘴巴，鼻子塗粉紅色，眼睛各留一個小白點','#222222','#e56b8c'],
+         ['pencil','鉛筆畫鬍鬚，筆刷輕點粉紅腮紅；完成後按 Ctrl+S 存成 PNG','#5b3a10','#f7a8b8']],
+  task:'畫一隻自己的動物，輪廓要封閉，填滿才不會漏色。'},
+ {name:'像素藝術',draw:drawPixel,
+  steps:[['magnifier','放大鏡點畫布放大到看得清格子，先想好愛心要占幾格寬','#e63946','#ffffff'],
+         ['pencil','鉛筆選紅色，沿著愛心邊緣一格一格點出外框，一格只塗一個顏色','#e63946','#ffffff'],
+         ['pencil','繼續用鉛筆把愛心裡面全部點滿紅色，檢查不要漏格','#e63946','#ffffff'],
+         ['pencil','左上幾格改塗粉紅色當亮部，愛心看起來會亮亮的','#ffb3c1','#ffffff'],
+         ['fill','右下邊緣幾格改深紅色當陰影，再用填滿把背景換成淺粉紅色','#fff0f3','#c2255c'],
+         ['pencil','鉛筆選黃色，在四周點幾顆小星星；完成後按 Ctrl+S 存成 PNG','#ffd43b','#fff0f3']],
+  task:'用格子畫一個愛心或星星，一格只能塗一個顏色。'},
+ {name:'幾何圖形',draw:drawGeo,
+  steps:[['shape','形狀選矩形畫牆壁，再選三角形畫屋頂；外框色彩 1 用深棕色，填滿先關掉','#5b3a10','#ffffff',null,'rect','矩形→三角形'],
+         ['shape','形狀加圓形太陽（按住 Shift 是正圓）、矩形草地、圓形樹冠和橢圓雲朵','#5b3a10','#ffffff',null,'ellipse','橢圓→矩形'],
+         ['fill','填滿天空淺藍色、牆壁奶油色、屋頂橘色，一塊一塊點','#e8590c','#fff3e0'],
+         ['fill','填滿太陽黃色、草地綠色、樹冠深綠色、雲朵白色','#ffd43b','#69db7c'],
+         ['shape','形狀加矩形門和兩扇窗戶，填滿用色彩 2 換棕色和淺藍色，再加煙囪','#8a5a2b','#a5d8ff',null,'rect'],
+         ['pencil','鉛筆補窗框十字、門把、小路和花；完成後按 Ctrl+S 存成 PNG','#5b3a10','#e63946']],
+  task:'只用圓形、方形、三角形，拼一棟自己的房子。'},
+ {name:'風景',draw:drawLandscape,
+  steps:[['fill','填滿先把整張天空換淺藍色，風景由遠到近一層一層疊','#4dabf7','#d6f0ff'],
+         ['shape','形狀畫圓形太陽（按住 Shift 是正圓），色彩 2 用黃色填滿，外圍留一點光暈','#4dabf7','#ffd43b',null,'ellipse'],
+         ['brush','筆刷選白色，畫幾朵橢圓雲，大小不一樣才自然','#ffffff','#4dabf7'],
+         ['brush','筆刷選淡紫色畫遠山，山頂留一小塊白色當積雪，遠的顏色要淡','#748ffc','#ffffff'],
+         ['brush','換深一點的紫藍色畫近山，疊在遠山前面，山頂一樣留雪','#5c7cfa','#ffffff'],
+         ['brush','筆刷選綠色畫近處草地，邊緣畫成起伏的山丘，不要一條直線','#51cf66','#5c7cfa'],
+         ['brush','筆刷畫松樹：三角形樹冠疊兩層加棕色樹幹，再加一棵圓形樹，近的樹畫大一點','#2b8a3e','#8a5a2b'],
+         ['pencil','鉛筆補小鳥和花，檢查畫面有沒有天空、山、草地三層；完成後 Ctrl+S 存檔','#33506b','#e63946']],
+  task:'畫一張有天空、山和一棵樹的風景。'},
+ {name:'點描／印象派',draw:drawDots,
+  steps:[['brush','筆刷選噴槍，色彩 1 用淺藍色，在上半部輕點很多小點當天空，不要塗滿','#74c0fc','#ffffff','spray'],
+         ['brush','噴槍換黃色和橘色，在左上點出一顆圓形太陽，邊緣留一點空白','#ffd43b','#ffa94d','spray'],
+         ['brush','換紫色和藍色，橫著點出一條遠山，顏色交錯才有印象派的感覺','#9775fa','#748ffc','spray'],
+         ['brush','換幾種綠色點滿下半部草地，深綠和淺綠混著點','#51cf66','#94d82d','spray'],
+         ['brush','先用棕色點出樹幹和兩根樹枝，樹幹要直、枝往外斜','#8a5a2b','#a06a35','spray'],
+         ['brush','再用幾種綠色點出圓形樹冠，樹冠邊緣不要太整齊，留一點透光的空隙','#2f9e44','#94d82d','spray'],
+         ['brush','用紅色、粉紅色、紫色點幾叢花，散布在草地上','#e63946','#f783ac','spray'],
+         ['brush','用米色點出一條小路通到樹下，天空再補白色小點；退遠看整張畫，完成後 Ctrl+S 存檔','#e7d8b7','#ffffff','spray']],
+  task:'只用小圓點畫一棵樹和太陽，退遠一步看像不像。'},
+ {name:'霓虹夜景',draw:drawNeon,
+  steps:[['fill','填滿把整張背景換深藍色，夜景要先有暗底，亮色才會跳出來','#0b1026','#ffffff'],
+         ['shape','形狀畫圓形月亮，色彩 2 用亮黃色，再疊一個深藍圓做出彎月','#ffe066','#0b1026',null,'ellipse'],
+         ['pencil','鉛筆選白色，在天空點很多小星星，大小不一樣才自然','#ffffff','#0b1026'],
+         ['brush','筆刷選粉紅色，慢慢描出愛心外框，再描一條淺粉紅細線在中間，燈管就亮起來','#ff4d8d','#ffd6e7'],
+         ['brush','筆刷換深藍黑色，畫下方一排大樓剪影，高高低低不要一樣','#0d1330','#0b1026'],
+         ['brush','換青色和黃色，在大樓上點小窗戶，有的亮、有的暗','#22d3ee','#ffe066'],
+         ['brush','換青色描一顆星星招牌，下面加一條黃色燈管線','#22d3ee','#ffd43b'],
+         ['brush','在下方輕畫粉紅和青色倒影線，像燈光映在地上；完成後按 Ctrl+S 存成 PNG','#ff4d8d','#22d3ee']],
+  task:'深色背景加兩種亮色，畫一個自己的霓虹招牌。'},
+ {name:'黑白漫畫',draw:drawManga,
+  steps:[['pencil','鉛筆選黑色，先畫漫畫格子邊框，再畫圓臉、尖尖的頭髮和肩膀輪廓','#111111','#ffffff'],
+         ['pencil','畫大眼睛、眉毛、鼻子和笑容，眼睛留白點，臉頰加短線','#111111','#ffffff'],
+         ['fill','填滿頭髮黑色，臉留白色，頭髮和臉的對比要清楚','#111111','#ffffff'],
+         ['fill','填滿衣服黑色，領口留白色三角形，和頭髮分開才不會糊成一團','#111111','#ffffff'],
+         ['brush','筆刷選噴槍、灰色，在背景輕噴網點，人物周圍留白不要噴到臉','#c9c9c9','#ffffff','spray'],
+         ['shape','形狀畫橢圓對話框，再加一個小尾巴指向人物','#111111','#ffffff',null,'speechEllipse'],
+         ['text','文字工具選黑色，在對話框裡打「加油！」，字要大、置中','#111111','#ffffff'],
+         ['pencil','鉛筆加速度線和星星裝飾；完成後按 Ctrl+S 存成 PNG','#111111','#ffffff']],
+  task:'只用黑白畫一個表情，加一句對話框台詞。'},
+ {name:'海報文字',draw:drawPoster,
+  steps:[['fill','填滿把整張背景換紅色，海報先有一個醒目的底色','#e63946','#ffffff'],
+         ['shape','形狀畫一個大黃色圓放在右上，色彩 2 用黃色填滿，當視覺焦點','#e63946','#ffd43b',null,'ellipse'],
+         ['shape','形狀加三角形、圓形和長條裝飾，色彩 2 換白色和深綠色','#ffffff','#0f766e',null,'triangle','三角形→橢圓→矩形'],
+         ['text','文字工具選白色，把標題打大一點，放在畫面左邊最醒目的位置','#ffffff','#e63946'],
+         ['text','再打一行黃色副標題，字比標題小，排在標題下方','#ffe066','#ffffff'],
+         ['brush','筆刷選白色，在副標題下面畫一條粗底線，強調重點','#ffffff','#ffe066'],
+         ['shape','形狀加星星和圓點裝飾，不要擋住標題，留一點空白','#ffffff','#ffd43b',null,'star5','五角星→橢圓'],
+         ['shape','形狀畫白色邊框，右下角用文字寫作品名稱；完成後 Ctrl+S 存成 PNG','#ffffff','#e63946',null,'rect']],
+  task:'做一張海報：一個大標題、一行副標題、兩個裝飾形狀。'},
+ {name:'水彩花園',draw:drawWaterGarden,
+  steps:[['brush','換水彩筆刷：色彩 1 用淺藍色，在上方大面積輕刷天空，顏色淡、邊緣柔柔的','#74c0fc','#ffffff','watercolor'],
+         ['brush','水彩筆刷換黃色，在左上點出一顆太陽，邊緣讓它自己暈開','#ffd43b','#ffe066','watercolor'],
+         ['brush','換白色刷幾朵雲，疊在天空上顏色會透出來','#ffffff','#74c0fc','watercolor'],
+         ['brush','換兩種綠色刷草地山丘，深淺疊兩層，不要刷太滿','#69db7c','#37b24d','watercolor'],
+         ['brush','換粉紅、紫色、紅色，一朵一朵點出花瓣，中間點黃色花心，花莖用綠色刷','#f783ac','#ffd43b','watercolor'],
+         ['brush','換綠色點樹冠、棕色刷樹幹，樹放在畫面右邊','#94d82d','#8a5a2b','watercolor'],
+         ['brush','點幾隻蝴蝶：兩邊翅膀用紫色和粉紅色，中間一條深色身體','#b197fc','#ffa8c5','watercolor'],
+         ['brush','最後撒小花點、刷一條小溪；完成後按 Ctrl+S 存成 PNG','#f783ac','#1c7ed6','watercolor']],
+  task:'用水彩筆刷畫花園：顏色要淡，疊兩層看變化。'},
+ {name:'油畫靜物',draw:drawOilStill,
+  steps:[['brush','換油畫筆刷：色彩 1 用深紫色，一筆一筆橫刷背景，看得到厚重紋理','#6d3b63','#5b3a5e','oil'],
+         ['brush','換棕色刷桌面，筆觸方向一致，桌面和背景分開','#8a5a2b','#a06a35','oil'],
+         ['brush','換藍色刷花瓶：中間淺、兩邊深，瓶子就圓起來了，瓶口留深色橢圓','#1c7ed6','#1864ab','oil'],
+         ['brush','換綠色，從瓶口往外畫花莖和葉子，先決定花要插在哪裡','#2f9e44','#37b24d','oil'],
+         ['brush','換紅、粉紅、黃色，在花莖頂端一筆一瓣堆出花朵，中間點奶油色花心','#e63946','#ffd43b','oil'],
+         ['brush','桌上加蘋果、橘子和檸檬，上面各刷一筆淺色，果蒂用棕色點','#e63946','#ff922b','oil'],
+         ['brush','換深棕色，在花瓶和水果下方刷陰影，東西才站得穩、不會浮起來','#3d2410','#8a5a2b','oil'],
+         ['brush','換淺色點高光：花瓶、蘋果各一小筆，背景加星芒；完成後按 Ctrl+S 存成 PNG','#d0ebff','#ffe3e3','oil']],
+  task:'用油畫筆刷畫靜物：每一筆都要看得到方向。'},
+ {name:'蠟筆塗鴉',draw:drawCrayonDoodle,
+  steps:[['brush','換蠟筆：色彩 1 用黃色畫太陽，線條有顆粒、斷斷續續是正常的','#ffb703','#ffffff','crayon'],
+         ['brush','蠟筆換紅色畫屋頂、藍色畫牆壁和門窗，線不用太直','#e63946','#4361ee','crayon'],
+         ['brush','換綠色鋸齒線畫草地，再點幾朵小花','#37b24d','#f783ac','crayon'],
+         ['brush','換棕色畫樹幹、綠色繞圈畫樹冠，點紅色蘋果','#8a5a2b','#2f9e44','crayon'],
+         ['brush','換五種顏色，一道一道畫彩虹，再加藍色雲朵','#9775fa','#74c0fc','crayon'],
+         ['brush','畫小鳥，寫上「我的家」；完成後按 Ctrl+S 存成 PNG','#5b3a10','#e63946','crayon']],
+  task:'用蠟筆畫自己的家，線條粗粗的、顆粒感最重要。'},
+ {name:'噴槍星空',draw:drawSprayGalaxy,
+  steps:[['brush','換噴槍：先用填滿把背景換深藍色，再噴紫色星雲，停留久一點顏色更濃','#9775fa','#0b1026','spray'],
+         ['brush','噴槍換青色、粉紅色、藍色，在不同位置噴出其他星雲，顏色交疊會變色','#22d3ee','#f783ac','spray'],
+         ['brush','換白色輕點很多小星星，整張天空都要有，疏密不一樣','#ffffff','#0b1026','spray'],
+         ['brush','挑幾顆大星星，用噴槍畫十字光芒，星星就閃起來了','#ffffff','#22d3ee','spray'],
+         ['brush','換粉紅色噴一顆圓形星球，左上噴淺粉紅、右下噴深紅，星球就立體了','#f783ac','#d6336c','spray'],
+         ['brush','換黃色，繞星球畫一圈斜斜的星環，前後都要畫到','#ffd43b','#ffe066','spray'],
+         ['brush','換白色噴月亮，灰色點隕石坑，再噴一條橘色流星','#e9ecef','#ffa94d','spray'],
+         ['brush','下方噴青色地平線，左上寫上標題；完成後按 Ctrl+S 存成 PNG','#22d3ee','#ffffff','spray']],
+  task:'用噴槍噴星空：星雲要霧霧的，星星要一閃一閃。'},
+ {name:'毛筆竹子',draw:drawCalligraphyBamboo,
+  steps:[['brush','換毛筆：色彩 1 用綠色，由下往上拉兩根竹竿，直線會變粗','#2b8a3e','#37b24d','calligraphy'],
+         ['brush','在竹竿上橫畫短線當竹節，間隔不要一樣長','#1e5c2a','#2b8a3e','calligraphy'],
+         ['brush','再加一根淺綠色小竹子在左邊，一樣點上竹節，前後就有遠近','#94d82d','#5c940d','calligraphy'],
+         ['brush','毛筆畫上層竹葉：一筆由粗拉到尖，葉子往外散開','#2f9e44','#37b24d','calligraphy'],
+         ['brush','再補下層和左邊的竹葉，疏密交錯，不要把竹竿全遮住','#2f9e44','#37b24d','calligraphy'],
+         ['brush','換灰色畫石頭，粗細變化讓石頭有立體感，放在竹子腳邊','#868e96','#adb5bd','calligraphy'],
+         ['text','用文字工具寫「竹」和「節節高升」，下面用毛筆畫紅線','#222222','#c92a2a','calligraphy'],
+         ['shape','右下角加紅色印章方塊，再畫兩隻小鳥；完成後按 Ctrl+S 存成 PNG','#c92a2a','#ffffff','calligraphy','rect']],
+  task:'用毛筆畫竹子：葉子要一筆拉尖，不要來回塗。'},
+ {name:'毛筆刷山水',draw:drawBrushpenLandscape,
+  steps:[['brush','換毛筆刷：先在右上點一顆橘色太陽，邊緣留一點暈','#e8590c','#ffffff','brushpen'],
+         ['brush','換深綠色，一筆勾出山形輪廓，線條兩頭尖、起伏要有高有低','#234236','#e8590c','brushpen'],
+         ['brush','山裡面刷淡綠色當遠山，顏色淡才有遠的感覺，再把山形線補回來','#5c7c6e','#234236','brushpen'],
+         ['brush','前面再勾一層近山，刷深一點的綠色，遠近就分出來了','#40685a','#234236','brushpen'],
+         ['brush','換淺藍色在山腳畫流水，山頂留白色當積雪','#74c0fc','#ffffff','brushpen'],
+         ['brush','畫松樹：樹幹一筆、樹冠三層三角形，近的畫大一點','#1e5c2a','#5b3a10','brushpen'],
+         ['brush','換白色橫刷雲霧，山腰若隱若現，再畫幾隻小鳥','#ffffff','#234236','brushpen'],
+         ['text','寫上「山水之間」，加紅色印章；完成後按 Ctrl+S 存成 PNG','#234236','#c92a2a','brushpen']],
+  task:'用毛筆刷畫山水：山形一筆勾完，起筆收筆都要尖。'},
+ {name:'標記海報',draw:drawMarkerPoster,
+  steps:[['brush','換標記：色彩 1 用黃色，在上方橫刷螢光色帶，半透明是特色','#ffe066','#ffd43b','marker'],
+         ['brush','下方刷淺藍色帶，右邊畫紅色大圓，疊色會變深','#a5d8ff','#e63946','marker'],
+         ['text','用文字工具打大標題，壓在黃色色帶上最醒目','#1b1b1b','#ffe066','marker'],
+         ['brush','標記換紅色畫底線，再打一行藍色副標題','#e63946','#1c7ed6','marker'],
+         ['shape','加星星裝飾，大圓裡寫 GO!','#ffd43b','#ffffff','marker','star5'],
+         ['brush','標記換黑色畫邊框，右下角寫班級；完成後按 Ctrl+S 存成 PNG','#1b1b1b','#ffffff','marker']],
+  task:'用標記做海報：先刷螢光色帶，再壓大標題。'},
+ {name:'鉛筆素描',draw:drawPencilSketch,
+  steps:[['brush','換模擬鉛筆：色彩 1 用灰色，輕輕勾蘋果外形，線細細的像草稿','#555555','#ffffff','pencilbrush'],
+         ['brush','在蘋果頂端畫果蒂，一條往上斜的粗線','#555555','#ffffff','pencilbrush'],
+         ['brush','果蒂旁畫葉子輪廓，中間加一條葉脈就好','#666666','#888888','pencilbrush'],
+         ['brush','右邊用斜線排陰影，線越密越暗，方向要一致','#777777','#ffffff','pencilbrush'],
+         ['brush','再交叉一層斜線，陰影更深，蘋果右邊就暗下去了','#999999','#777777','pencilbrush'],
+         ['brush','左邊輕排一點淡斜線就好，和右邊的深陰影對比','#aaaaaa','#ffffff','pencilbrush'],
+         ['brush','左邊留白當亮部，下方排線畫桌面陰影，蘋果才放得穩','#cccccc','#bbbbbb','pencilbrush'],
+         ['text','右下角簽名，再點幾顆小星芒；完成後按 Ctrl+S 存成 PNG','#777777','#999999','pencilbrush']],
+  task:'用模擬鉛筆畫蘋果：只用灰色，靠排線分明暗。'},
+ {name:'筆刷小熊',draw:drawBrushBear,
+  steps:[['brush','換筆刷：色彩 1 用棕色，畫兩隻圓耳朵和大圓臉，筆刷塗大面積最快','#c98d54','#b07d4f','brush'],
+         ['brush','換奶油色塗嘴巴周圍，筆刷畫鼻子和嘴巴','#f3ddc0','#5b3a10','brush'],
+         ['brush','換黑色點眼睛、畫眉毛，眼睛留小白點','#222222','#ffffff','brush'],
+         ['brush','輕點粉紅腮紅，額頭畫三根毛','#f7a8b8','#a8743f','brush'],
+         ['brush','下方畫紅色蝴蝶結，點淺粉紅高光','#e63946','#ffb3c1','brush'],
+         ['shape','加星星裝飾和標題；完成後按 Ctrl+S 存成 PNG','#ffd43b','#8a5a2b','brush','star5']],
+  task:'用筆刷畫小熊：大面積先塗，細節最後點。'},
+ {name:'綜合範例',draw:drawCombo,
+  steps:[['brush','同一張圖換遍筆刷：第 1 步模擬鉛筆打草稿，太陽、山、樹先勾外形','#888888','#ffffff','pencilbrush'],
+         ['brush','第 2 步水彩筆刷鋪天空，淺藍色大面積輕刷，顏色淡、邊緣柔','#74c0fc','#a5d8ff','watercolor'],
+         ['brush','第 3 步還是水彩筆刷：點黃色太陽、刷白色雲，疊在天空上會透色','#ffd43b','#ffffff','watercolor'],
+         ['brush','第 4 步油畫筆刷畫山，厚重筆觸堆出山體，山頂留雪','#748ffc','#ffffff','oil'],
+         ['brush','第 5 步蠟筆畫草地，鋸齒線加顆粒感，再點小花','#37b24d','#f783ac','crayon'],
+         ['brush','第 6 步噴槍噴櫻花樹冠，霧狀散點像花瓣，花瓣飄到地上','#f783ac','#ffa8c5','spray'],
+         ['brush','第 7 步毛筆畫樹幹和樹枝，粗細變化讓樹幹有力道','#5b3a10','#f783ac','calligraphy'],
+         ['brush','第 8 步毛筆刷補雲和鳥，兩頭尖的線勾出雲邊和小鳥','#ffffff','#234236','brushpen'],
+         ['brush','第 9 步標記刷螢光色帶，再用文字打標題「春天來了」，下面畫紅底線','#ffe066','#e63946','marker'],
+         ['brush','第 10 步換回筆刷補細節：小路石頭、草叢、花心和太陽外圈；完成後 Ctrl+S 存檔','#e7d8b7','#2b8a3e','brush']],
+  task:'同一張風景，每一步換一種筆刷，說說看哪裡不一樣。'}
+
+];
+
+var demo={active:false,style:-1,stage:1,timer:null};
+var TOOL_NAMES={pencil:'鉛筆',fill:'填滿',text:'文字',eraser:'橡皮擦',picker:'色彩選擇器',magnifier:'放大鏡',brush:'筆刷',shape:'形狀',select:'選取項目'};
+function updateToolNow(step){
+  var label;
+  if(step[0]==='shape'){
+    label='形狀（'+(step[6]||shapeName(step[5]||state.shape))+'）';
+  }else if(step[0]==='brush'){
+    label=state.brush==='brush'?'筆刷':'筆刷（'+brushName(state.brush)+'）';
+  }else{
+    label=TOOL_NAMES[step[0]]||step[0];
+  }
+  document.getElementById('toolNowText').textContent='目前工具：'+label;
+  var icon=document.getElementById('toolNowIcon');
+  if(step[0]==='shape'){
+    var d='';
+    for(var i=0;i<SHAPES.length;i++)if(SHAPES[i][0]===(step[5]||state.shape))d=SHAPES[i][2];
+    icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'" fill="none" stroke="#444" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  }else{
+    var btn=document.querySelector('button[data-tool="'+step[0]+'"] svg');
+    icon.innerHTML=btn?btn.outerHTML:'';
+  }
+  if(step[2])document.getElementById('toolDot1').style.background=step[2];
+  if(step[3])document.getElementById('toolDot2').style.background=step[3];
+}
+function highlightTool(tool){
+  document.querySelectorAll('[data-tool]').forEach(function(b){
+    b.classList.toggle('demo-hl',b.getAttribute('data-tool')===tool);
+  });
+}
+function demoMax(){return STYLES[demo.style].steps.length;}
+function renderDemo(){
+  var s=STYLES[demo.style],max=s.steps.length;
+  s.draw(demo.stage);
+  var step=s.steps[demo.stage-1];
+  highlightTool(step[0]);
+  selectTool(step[0],true);
+  /* 每一步都定版筆刷：有指定用指定的（如噴槍），沒指定一律重置為一般「筆刷」，
+     不停留在前一個範例用過的噴槍／標記等 */
+  selectBrush(step[4]||'brush',true);
+  /* 形狀步驟：格線中對應形狀自動成為選取格並黃框亮起 */
+  if(step[0]==='shape'&&step[5]){
+    selectShape(step[5]);
+    shapeGrid.querySelectorAll('.shape-cell').forEach(function(c){
+      c.classList.toggle('demo-cell',c.dataset.shape===step[5]);
+    });
+  }else{
+    shapeGrid.querySelectorAll('.shape-cell').forEach(function(c){
+      c.classList.remove('demo-cell');
+    });
+  }
+  updateToolNow(step);
+  if(step[2]){state.color1=step[2];document.getElementById('sw1').style.background=step[2];}
+  if(step[3]){state.color2=step[3];document.getElementById('sw2').style.background=step[3];}
+  state.slot=1;syncSlots();
+  document.getElementById('stepBadge').textContent='第 '+demo.stage+'/'+max+' 步';
+  document.getElementById('stepText').textContent=s.name+'：'+step[1];
+  document.getElementById('drawerFinish').hidden=demo.stage<max;
+  document.getElementById('studentTask').hidden=demo.stage>=max;
+  document.getElementById('stepPrev').disabled=demo.stage<=1;
+  var nextBtn=document.getElementById('stepNext');
+  nextBtn.disabled=false;
+  nextBtn.textContent=demo.stage>=max?'完成，收回 ›':'下一步';
+}
+/* 抽屜高度＝標題列＋功能表＋工具列，剛好蓋工具區、不蓋畫布 */
+function syncDrawerHeight(){
+  var ws=document.querySelector('.workspace-wrap');
+  if(ws)document.getElementById('paintWindow').style.setProperty('--drawer-h',ws.offsetTop+'px');
+}
+function openDrawer(){
+  syncDrawerHeight();
+  var d=document.getElementById('stepDrawer');
+  d.classList.add('open');d.setAttribute('aria-hidden','false');
+  document.getElementById('drawerHandle').hidden=true;
+}
+function collapseDrawer(){
+  syncDrawerHeight();
+  var d=document.getElementById('stepDrawer');
+  d.classList.remove('open');d.setAttribute('aria-hidden','true');
+  document.getElementById('drawerHandle').hidden=!demo.active;
+}
+function startDemo(i){
+  stopAuto();
+  if(W!==1200||H!==675){
+    transformAll(1200,675,function(c,src){c.drawImage(src,0,0,1200,675);});
+  }
+  ensureDemoLayer();
+  pushHistory();
+  demo.active=true;demo.style=i;demo.stage=1;
+  var s=STYLES[i];
+  document.querySelectorAll('.style-card').forEach(function(c,j){
+    c.classList.toggle('active',j===i);
+  });
+  var task=document.getElementById('studentTask');
+  task.innerHTML='<b>給學生的任務：</b>'+s.task;task.hidden=false;
+  setTip('「'+s.name+'」示範中：教學步驟在右上抽屜，按「下一步」跟著看；按抽屜右邊「收回」可露出完整工具區，右側小把手可再拉出來。');
+  renderDemo();
+  openDrawer();
+  if(window.innerWidth<=1020||i>=8)
+    document.getElementById('paintWindow').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function demoGo(delta){
+  if(!demo.active)return;
+  demo.stage=Math.max(1,Math.min(demoMax(),demo.stage+delta));
+  renderDemo();
+  if(demo.stage>=demoMax())stopAuto();
+}
+function demoRestart(){
+  if(!demo.active)return;
+  stopAuto();
+  demo.stage=1;
+  renderDemo();
+}
+function stopAuto(){
+  if(demo.timer){clearInterval(demo.timer);demo.timer=null;}
+  document.getElementById('stepAuto').textContent='自動播放';
+}
+function toggleAuto(){
+  if(demo.timer){stopAuto();return;}
+  if(!demo.active)return;
+  if(demo.stage>=demoMax()){demo.stage=1;renderDemo();}
+  document.getElementById('stepAuto').textContent='暫停';
+  demo.timer=setInterval(function(){
+    if(demo.stage>=demoMax()){stopAuto();return;}
+    demoGo(1);
+  },2000);
+}
+function endDemo(announce){
+  stopAuto();
+  demo.active=false;
+  highlightTool(null);
+  document.querySelectorAll('.style-card').forEach(function(c){c.classList.remove('active');});
+  var d=document.getElementById('stepDrawer');
+  d.classList.remove('open');d.setAttribute('aria-hidden','true');
+  document.getElementById('drawerHandle').hidden=true;
+  document.getElementById('drawerFinish').hidden=true;
+  document.getElementById('studentTask').hidden=true;
+  if(announce)setTip('示範結束，現在可以直接在畫布上畫；手繪圖層還在下面，點「圖層」把示範圖層眼睛關掉就看得到。');
+}
+document.querySelectorAll('.style-card').forEach(function(card){
+  var idx=+card.getAttribute('data-style');
+  var desc=card.querySelector('.desc');
+  if(desc&&STYLES[idx]){
+    var sc=document.createElement('span');sc.className='step-count';
+    sc.textContent=' · '+STYLES[idx].steps.length+' 步';
+    desc.appendChild(sc);
+  }
+  card.addEventListener('click',function(){startDemo(idx);});
+});
+document.getElementById('stepNext').addEventListener('click',function(){
+  if(demo.active&&demo.stage>=demoMax()){collapseDrawer();return;}
+  demoGo(1);
+});
+document.getElementById('stepPrev').addEventListener('click',function(){demoGo(-1);});
+document.getElementById('stepAuto').addEventListener('click',toggleAuto);
+document.getElementById('stepRestart').addEventListener('click',demoRestart);
+document.getElementById('stepEnd').addEventListener('click',function(){endDemo(true);});
+document.getElementById('drawerCollapse').addEventListener('click',collapseDrawer);
+document.getElementById('drawerHandle').addEventListener('click',openDrawer);
+window.addEventListener('resize',syncDrawerHeight);
+syncDrawerHeight();
+renderLayerPanel();updateCanvasSizeLabel();updateMarquee();syncShapeOpts();
+})();
+</script>
+</body>
+</html>
