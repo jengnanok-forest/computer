@@ -19,8 +19,8 @@ background-attachment:fixed;min-height:100vh;
 padding:16px 16px calc(40px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 button{font:inherit;cursor:pointer}
 .wrap{max-width:1580px;margin:0 auto;zoom:.9}
-.main-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
-.sidebar{position:sticky;top:14px;display:flex;flex-direction:column;gap:14px;min-width:0;max-height:calc(100vh - 28px);overflow-y:auto;scrollbar-width:thin;padding-right:2px;padding-bottom:4px}
+.main-layout{position:relative;display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+.sidebar{position:sticky;top:calc(var(--drawer-h,132px) + 28px);margin-top:calc(var(--drawer-h,132px) + 14px);display:flex;flex-direction:column;gap:14px;min-width:0;height:var(--sidebar-h,calc(100vh - var(--drawer-h,132px) - 42px));overflow:hidden;padding:0 2px 0 0}
 .paint-col{min-width:0}
 
 /* ---------- Win11 小畫家視窗（照真實畫面） ---------- */
@@ -136,43 +136,63 @@ canvas#board{position:relative;z-index:1;display:block;width:100%;height:auto;ba
 .dropdown .dd-note{padding:8px 10px;font-size:13.5px;line-height:1.55;color:#333;max-width:290px}
 .dropdown .dd-note b{display:block;margin-bottom:3px}
 
-/* ---------- 教學步驟抽屜（從右滑出，覆蓋工具區、不蓋畫布） ---------- */
-.step-drawer{position:absolute;top:0;right:0;z-index:30;width:min(440px,97%);height:var(--drawer-h,132px);
- display:flex;background:linear-gradient(180deg,#ffffff,#eef5fd);border-left:1px solid #b7d6f5;border-bottom:1px solid #b7d6f5;
- border-radius:0 0 0 12px;box-shadow:-14px 10px 30px rgba(0,35,90,.28);
- transform:translateX(106%);visibility:hidden;transition:transform .38s cubic-bezier(.22,.9,.28,1),visibility 0s linear .38s}
-.step-drawer.open{transform:translateX(0);visibility:visible;transition:transform .38s cubic-bezier(.22,.9,.28,1)}
-.drawer-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:6px 4px 6px 10px;overflow-y:auto;scrollbar-width:thin}
+/* ---------- 教學步驟捲軸（未選範例時是左側捲軸圖案，點範例展開成左右雙桿捲軸，步驟排在紙面內） ---------- */
+.step-drawer{position:absolute;top:0;left:0;z-index:30;width:min(440px,97%);height:var(--drawer-h,132px);
+ display:flex;align-items:stretch;background:transparent;padding:0 4px;
+ filter:drop-shadow(10px 8px 18px rgba(0,35,90,.35));
+ clip-path:inset(0 calc(100% - 42px) 0 0);visibility:hidden;transition:clip-path .55s cubic-bezier(.22,.9,.28,1),visibility 0s linear .55s}
+.step-drawer.open{clip-path:inset(0 0 0 0);visibility:visible;transition:clip-path .55s cubic-bezier(.22,.9,.28,1)}
+.drawer-main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:8px 8px 7px 12px;overflow-y:auto;scrollbar-width:thin;color:#3d2a10;
+ background:
+  radial-gradient(120px 60px at 12% 20%,rgba(190,150,80,.20),transparent 70%),
+  radial-gradient(140px 70px at 88% 85%,rgba(190,150,80,.18),transparent 70%),
+  linear-gradient(90deg,#e9d29c 0,#f6e5ba 7%,#fdf3d3 30%,#fbf0cb 70%,#f3dfae 93%,#e6cb90 100%);
+ box-shadow:inset 0 3px 6px rgba(150,110,45,.28),inset 0 -3px 6px rgba(150,110,45,.28),inset 6px 0 10px rgba(150,110,45,.20),inset -6px 0 10px rgba(150,110,45,.20);
+ clip-path:polygon(0 1.5%,4% .4%,12% 1.2%,25% .3%,40% 1.1%,55% .4%,70% 1.2%,85% .3%,96% 1.1%,100% .5%,100% 99.4%,95% 98.8%,84% 99.6%,70% 98.9%,55% 99.6%,40% 98.9%,25% 99.7%,12% 98.9%,4% 99.6%,0 98.7%)}
+.drawer-main>*{position:relative;z-index:1}
+.paper-deco{position:absolute;top:50%;transform:translateY(-50%);height:88%;width:64px;z-index:0;pointer-events:none;opacity:.5}
+.paper-deco.left{left:-6px}
+.paper-deco.right{right:-6px;transform:translateY(-50%) scaleX(-1)}
 .drawer-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .step-badge{flex:none;background:#0f6cbd;color:#fff;font-weight:700;font-size:12px;border-radius:999px;padding:2px 8px;white-space:nowrap;line-height:1.5;margin-top:1px}
-#stepText{margin:0;font-size:14px;font-weight:600;line-height:1.34;overflow-wrap:anywhere}
+#stepText{margin:0;font-size:14px;font-weight:600;line-height:1.34;overflow-wrap:anywhere;color:#3d2a10}
 .tool-now{display:inline-flex;align-items:center;gap:6px;background:#fff3d6;border:1.5px solid #f7b500;border-radius:999px;padding:1px 9px 1px 6px;font-size:12.5px;font-weight:700;color:#5f4700;line-height:1.5;white-space:nowrap}
 .tool-now-icon{display:inline-flex;flex:none}
 .tool-now-icon svg{width:17px;height:17px;display:block}
 .tool-now-colors{display:inline-flex;align-items:center;gap:3px;margin-left:2px}
 .tool-now .c-dot{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(0,0,0,.45);display:block}
 .tool-now .c-dot.small{width:11px;height:11px}
-.student-task{margin:0;font-size:11.5px;color:#5b4a12;line-height:1.35}
+.student-task{margin:0;font-size:11.5px;color:#6b4a12;line-height:1.35}
 .student-task b{color:#8a6100}
-.drawer-finish{margin:0;font-size:12px;font-weight:700;color:#0d5da3;line-height:1.35}
 .step-btns{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:auto}
-.step-btns button{border:1px solid #c9d4e2;background:#fff;border-radius:999px;padding:2px 10px;font-weight:600;font-size:12.5px;min-height:27px;white-space:nowrap;line-height:1.4}
-.step-btns button:hover{background:#eef5fd}
-.step-btns button.primary{background:#0f6cbd;border-color:#0f6cbd;color:#fff}
-.step-btns button.primary:hover{background:#0d5da3}
+.step-btns button{border:1px solid #c9a75e;background:rgba(255,250,232,.88);color:#4a3208;border-radius:999px;padding:2px 10px;font-weight:600;font-size:12.5px;min-height:27px;white-space:nowrap;line-height:1.4}
+.step-btns button:hover{background:#fff6dc}
+.step-btns button.primary{background:#8a5a12;border-color:#8a5a12;color:#fff8e6}
+.step-btns button.primary:hover{background:#744a0d}
 .step-btns button:disabled{opacity:.4;cursor:default}
 .step-btns button.close-btn{width:27px;padding:3px 0;font-size:15px;line-height:1}
-.drawer-collapse{flex:none;width:38px;border:0;border-left:1px solid #d7e6f5;background:#dcecfb;color:#0d5da3;
- display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:700;font-size:13px;line-height:1.25}
-.drawer-collapse:hover{background:#c9e0f8}
-.drawer-collapse .chev-r{font-size:20px;line-height:1}
-.drawer-handle{position:absolute;top:0;right:0;z-index:29;height:var(--drawer-h,132px);width:32px;border:0;
- border-radius:10px 0 0 10px;background:#0f6cbd;color:#fff;box-shadow:-6px 6px 18px rgba(0,35,90,.35);
- display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px 0}
-.drawer-handle:hover{background:#0d5da3}
-.drawer-handle .chev-l{font-size:18px;line-height:1;font-weight:700}
-.drawer-handle .handle-text{writing-mode:vertical-rl;font-size:13px;font-weight:700;letter-spacing:3px;line-height:1}
-@media (prefers-reduced-motion:reduce){.step-drawer{transition:none}}
+/* 左右兩根細捲軸桿（米黃桿身＋上下深棕軸頭）；右桿可點收回，左桿純裝飾 */
+.drawer-rod,.drawer-collapse{position:relative;flex:none;width:22px;border:0;color:#6b4a12;
+ background:linear-gradient(90deg,#d9ba76,#f7e7bd 45%,#e8d29a 75%,#c8a75e);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:700;font-size:11px;line-height:1.2;padding:0}
+.drawer-rod::before,.drawer-rod::after,.drawer-collapse::before,.drawer-collapse::after{content:"";position:absolute;left:-4px;right:-4px;height:13px;border-radius:7px;z-index:2;
+ background:radial-gradient(ellipse at 50% 35%,#a9743c,#5d3a17 70%,#4c2c0e);box-shadow:0 1px 3px rgba(60,35,5,.5)}
+.drawer-rod::before,.drawer-collapse::before{top:1px}
+.drawer-rod::after,.drawer-collapse::after{bottom:1px}
+.drawer-collapse{cursor:pointer}
+.drawer-collapse:hover{background:linear-gradient(90deg,#e8d29a,#fbeec8 45%,#ecd49a)}
+.drawer-collapse:focus-visible{outline:3px solid #ffd95e;outline-offset:-3px}
+.drawer-collapse .chev-r{font-size:16px;line-height:1}
+.drawer-collapse .rod-label{writing-mode:vertical-rl;letter-spacing:2px}
+/* 未點選範例／抽屜收回後：左側上方的捲軸圖案（可點按） */
+.drawer-handle{position:absolute;top:0;left:2px;z-index:29;height:var(--drawer-h,132px);width:42px;border:0;background:transparent;
+ padding:0;filter:drop-shadow(4px 5px 8px rgba(0,35,90,.35));transition:transform .2s ease}
+.drawer-handle svg{display:block;width:100%;height:100%}
+.drawer-handle:hover{transform:translateX(3px) scale(1.03)}
+.drawer-handle:focus-visible{outline:3px solid #ffd95e;outline-offset:2px;border-radius:8px}
+@keyframes scroll-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+.drawer-handle.wiggle{animation:scroll-wiggle .45s ease-in-out 2}
+@media (prefers-reduced-motion:reduce){.step-drawer{transition:none}.drawer-handle{transition:none}.drawer-handle.wiggle{animation:none}}
 
 /* ---------- 小畫家下方細列：工具提示＋復原／存檔 ---------- */
 .stepbar{margin-top:8px;background:rgba(255,255,255,.97);border-radius:10px;box-shadow:0 8px 22px rgba(0,25,70,.3);padding:6px 10px}
@@ -190,10 +210,13 @@ canvas#board{position:relative;z-index:1;display:block;width:100%;height:auto;ba
 section.card{margin-top:22px;background:rgba(255,255,255,.97);border-radius:18px;box-shadow:0 10px 30px rgba(0,25,70,.3);padding:24px}
 section.card h2{margin:0 0 4px;font-size:clamp(1.4rem,3vw,1.9rem)}
 section.card .sub{margin:0 0 18px;color:#445;font-size:16px}
-.sidebar section.card{margin-top:0;padding:11px 12px}
-.sidebar section.card h2{font-size:1.12rem}
-.sidebar section.card .sub{margin-bottom:9px;font-size:12.5px;line-height:1.45}
-.style-list{display:flex;flex-direction:column;gap:6px}
+.sidebar section.card{margin-top:0;padding:11px 12px;flex:1;min-height:0;display:flex;flex-direction:column}
+/* 標題與說明單獨置於左側上方藍色空白處（抽屜滑出時覆蓋其上，把手在左不重疊） */
+.style-intro{position:absolute;top:8px;left:54px;z-index:1;width:250px;max-height:var(--drawer-h,132px);overflow:hidden;color:#fff;pointer-events:none;text-shadow:0 1px 6px rgba(0,35,90,.45)}
+.style-intro h2{margin:0 0 4px;font-size:1.6rem;line-height:1.2;color:#fff}
+.style-intro p{margin:0;font-size:14.5px;line-height:1.45;color:rgba(255,255,255,.96)}
+.style-intro .more{margin-top:4px;font-size:16.5px;font-weight:800;line-height:1.35;color:#ffe08a}
+.style-list{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;padding-right:2px}
 .style-card{flex:none;border:2px solid #e1e8f2;background:#fff;border-radius:10px;padding:6px;text-align:left;display:flex;align-items:center;gap:9px;min-height:44px}
 .style-card:hover{border-color:#9ec7ee}
 .style-card.active{border-color:#0f6cbd;background:#eef5fd}
@@ -210,23 +233,29 @@ section.card .sub{margin:0 0 18px;color:#445;font-size:16px}
 .brush-item .bname{flex:none;width:84px}
 .brush-item svg{flex:1;height:28px;min-width:0}
 
-/* ---------- 下方十個筆刷畫風 ---------- */
-.brush-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-.brush-grid .style-card{flex-direction:column;align-items:stretch;gap:7px;padding:8px}
+/* ---------- 下方二十個範例（卡片縮小，一列十張） ---------- */
+.brush-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
+.brush-grid .style-card{flex-direction:column;align-items:stretch;gap:4px;padding:6px;border-radius:9px}
 .brush-grid .style-card svg{width:100%}
-.brush-grid .style-card .name{font-size:16px}
+.brush-grid .style-card .name{font-size:13.5px}
+.brush-grid .style-card .desc{font-size:11px;line-height:1.3}
+.brush-grid .brush-chip{font-size:11px;padding:0 7px;margin-top:2px}
 .step-count{color:#0d5da3;font-weight:700;white-space:nowrap}
 .brush-chip{display:inline-block;margin-top:3px;background:#eef5fd;color:#0d5da3;border:1px solid #b7d6f5;border-radius:999px;padding:0 9px;font-size:12px;font-weight:700;line-height:1.7}
 
 @media (max-width:1240px) and (min-width:1021px){
- .brush-grid{grid-template-columns:repeat(3,1fr)}
+ .brush-grid{grid-template-columns:repeat(5,1fr)}
  .stepbar-main{flex-wrap:wrap;row-gap:5px}
  .stepbar #tipText{flex:1 1 calc(100% - 95px)}
 }
 @media (max-width:1020px){
  .main-layout{display:flex;flex-direction:column}
- .sidebar{display:block;position:static;max-height:none;overflow:visible;padding:0;order:1;width:100%}
+ .sidebar{display:block;position:static;height:auto;max-height:none;overflow:visible;margin-top:calc(var(--drawer-h,132px) + 10px);padding:0;order:1;width:100%}
+ .sidebar section.card{display:block}
+ .style-list{overflow:visible}
  .style-box{width:100%}
+ .style-intro{left:48px;width:min(440px,calc(100% - 58px))}
+ .drawer-handle{width:36px}
  .paint-col{order:2;width:100%}
  .style-list{display:grid;grid-template-columns:1fr 1fr;padding:2px}
  .stepbar-main{flex-wrap:wrap;row-gap:6px}
@@ -234,7 +263,9 @@ section.card .sub{margin:0 0 18px;color:#445;font-size:16px}
  .step-drawer{width:97%}
  .step-btns button{min-height:38px;padding:5px 12px;font-size:13.5px}
  .step-btns button.close-btn{width:38px}
- .drawer-collapse{width:44px}
+ .drawer-rod,.drawer-collapse{width:19px}
+ .drawer-main{padding:7px 5px 6px 8px}
+ .paper-deco{width:44px;opacity:.4}
  .stepbar .actions{margin-left:0}
  .stepbar .actions button{min-height:36px;padding:5px 12px;font-size:13px}
  .style-card{flex-direction:column;align-items:stretch;gap:7px}
@@ -242,7 +273,7 @@ section.card .sub{margin:0 0 18px;color:#445;font-size:16px}
  .sliders{top:14px}
  .vslider input[type=range]{height:104px}
  .style-card svg{width:100%}
- .brush-grid{grid-template-columns:repeat(2,1fr)}
+ .brush-grid{grid-template-columns:repeat(3,1fr)}
  .workspace{padding:18px 14px 18px 84px}
 }
 @media (max-width:520px){
@@ -259,10 +290,62 @@ section.card .sub{margin:0 0 18px;color:#445;font-size:16px}
 <body>
 <div class="wrap">
 <div class="main-layout">
+  <!-- 教學步驟抽屜：點範例時從最左側滑出，覆蓋左欄上方與工具區左段，不蓋畫布 -->
+  <aside class="step-drawer" id="stepDrawer" aria-hidden="true" aria-label="教學步驟">
+    <div class="drawer-rod" aria-hidden="true"></div>
+    <div class="drawer-main">
+<svg class="paper-deco left" viewBox="0 0 64 132" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#b98f2e" stroke-width="1.4" opacity=".75" stroke-linecap="round"><path d="M8 22q7-8 14 0q7 7 14 0M12 29q5-5 10 0"/><path d="M8 112q7-8 14 0q7 7 14 0M12 119q5-5 10 0"/><path d="M20 44q14-14 22 1q6 12-7 16q-11 3-10-8q1-9 11-6"/><path d="M40 52l8-6M36 64l9 3M22 78q9 10 20 4M28 90q8 6 16 1"/><circle cx="42" cy="38" r="2" fill="#b98f2e"/><path d="M14 58q-6 14 2 26M50 74q5 12-2 24"/></g></svg>
+<svg class="paper-deco right" viewBox="0 0 64 132" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#b98f2e" stroke-width="1.4" opacity=".75" stroke-linecap="round"><path d="M8 22q7-8 14 0q7 7 14 0M12 29q5-5 10 0"/><path d="M8 112q7-8 14 0q7 7 14 0M12 119q5-5 10 0"/><path d="M20 44q14-14 22 1q6 12-7 16q-11 3-10-8q1-9 11-6"/><path d="M40 52l8-6M36 64l9 3M22 78q9 10 20 4M28 90q8 6 16 1"/><circle cx="42" cy="38" r="2" fill="#b98f2e"/><path d="M14 58q-6 14 2 26M50 74q5 12-2 24"/></g></svg>
+      <div class="drawer-top">
+        <span class="step-badge" id="stepBadge">第 1/6 步</span>
+        <span class="tool-now" id="toolNow"><span class="tool-now-icon" id="toolNowIcon" aria-hidden="true"></span><span id="toolNowText">目前工具：鉛筆</span><span class="tool-now-colors" aria-hidden="true"><span class="c-dot" id="toolDot1" title="色彩 1"></span><span class="c-dot small" id="toolDot2" title="色彩 2"></span></span></span>
+      </div>
+      <p id="stepText"></p>
+      <p class="student-task" id="studentTask" hidden></p>
+      <div class="step-btns" id="stepBtns">
+        <button type="button" id="stepPrev">上一步</button>
+        <button type="button" id="stepNext" class="primary">下一步</button>
+        <button type="button" id="stepAuto">自動播放</button>
+        <button type="button" id="stepRestart">重新開始</button>
+        <button type="button" id="stepEnd" class="close-btn" aria-label="結束示範" title="結束示範">×</button>
+      </div>
+    </div>
+    <button type="button" class="drawer-collapse" id="drawerCollapse" aria-label="收回教學步驟抽屜" title="收回抽屜">
+      <span class="chev-r" aria-hidden="true">‹</span><span class="rod-label">收回</span>
+    </button>
+  </aside>
+  <!-- 未點選範例時左側上方的捲軸圖案；點範例後展開成教學抽屜，收回再捲回此處 -->
+  <button type="button" class="drawer-handle" id="drawerHandle" aria-label="教學步驟捲軸：先選一種畫風範例，捲軸會打開" title="教學步驟捲軸">
+    <svg viewBox="0 0 42 132" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="scrollPaper" x1="0" x2="1"><stop offset="0" stop-color="#e3c98c"/><stop offset=".28" stop-color="#f7e7bd"/><stop offset=".55" stop-color="#fdf0cd"/><stop offset="1" stop-color="#dfc384"/></linearGradient>
+        <radialGradient id="scrollCap" cx=".5" cy=".35" r=".85"><stop offset="0" stop-color="#a9743c"/><stop offset=".65" stop-color="#6f451d"/><stop offset="1" stop-color="#4c2c0e"/></radialGradient>
+      </defs>
+      <rect x="7" y="9" width="28" height="114" fill="url(#scrollPaper)"/>
+      <rect x="7" y="9" width="3.5" height="114" fill="#c8a75e" opacity=".55"/>
+      <rect x="31.5" y="9" width="3.5" height="114" fill="#c8a75e" opacity=".55"/>
+      <g fill="none" stroke="#b98f2e" stroke-width="1.3" opacity=".6" stroke-linecap="round">
+        <path d="M11 30q5-6 10 0q5 5 10 0M14 36q4-4 8 0"/>
+        <path d="M11 104q5-6 10 0q5 5 10 0M14 110q4-4 8 0"/>
+        <path d="M15 52q9-9 13 1q3 8-5 10q-7 2-6-5q1-6 7-4"/>
+        <path d="M27 58l5-4M25 66l6 2M16 74q6 7 13 3M20 82q5 4 10 1"/>
+        <circle cx="28" cy="48" r="1.6" fill="#b98f2e"/>
+      </g>
+      <rect x="1" y="1" width="40" height="15" rx="7.5" fill="url(#scrollCap)"/>
+      <rect x="1" y="116" width="40" height="15" rx="7.5" fill="url(#scrollCap)"/>
+      <ellipse cx="21" cy="6" rx="13" ry="3" fill="#c99a5b" opacity=".55"/>
+      <ellipse cx="21" cy="121" rx="13" ry="3" fill="#c99a5b" opacity=".55"/>
+    </svg>
+  </button>
+
+<div class="style-intro">
+  <h2>選一種畫風</h2>
+  <p>點一種畫風，右邊畫布依複雜度分 6～10 步示範，教學步驟從左邊捲軸打開，按「下一步」跟著看。</p>
+  <p class="more">下方還有多種畫風範例！</p>
+</div>
+
 <aside class="sidebar">
   <section class="card style-box" id="styles">
-    <h2>選一種畫風</h2>
-    <p class="sub">點一種畫風，右邊畫布依複雜度分 6～10 步示範，教學步驟從右邊抽屜滑出，按「下一步」跟著看。</p>
     <div class="style-list" id="styleGrid">
       <button type="button" class="style-card" data-style="0">
         <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#bfe8ff"/><path d="M105 78L88 28l52 26zM215 78l17-50-52 26z" fill="#ffb347" stroke="#7a4a12" stroke-width="4" stroke-linejoin="round"/><path d="M112 66L102 42l28 15zM208 66l10-24-28 15z" fill="#f4a7b9"/><circle cx="160" cy="105" r="62" fill="#ffb347" stroke="#7a4a12" stroke-width="4"/><ellipse cx="160" cy="132" rx="30" ry="20" fill="#fff3e0"/><circle cx="136" cy="98" r="7" fill="#222"/><circle cx="184" cy="98" r="7" fill="#222"/><circle cx="138.5" cy="95.5" r="2.4" fill="#fff"/><circle cx="186.5" cy="95.5" r="2.4" fill="#fff"/><path d="M152 122h16l-8 9z" fill="#e56b8c"/><path d="M160 131q0 8-10 8M160 131q0 8 10 8" fill="none" stroke="#7a4a12" stroke-width="3.4" stroke-linecap="round"/><circle cx="112" cy="122" r="10" fill="#f7a8b8" opacity=".75"/><circle cx="208" cy="122" r="10" fill="#f7a8b8" opacity=".75"/><path d="M92 118l-30-5M94 130l-28 6M228 118l30-5M226 130l28 6" stroke="#7a4a12" stroke-width="3" stroke-linecap="round"/></svg>
@@ -481,32 +564,6 @@ section.card .sub{margin:0 0 18px;color:#445;font-size:16px}
   </div>
   </div>
 
-  <!-- 教學步驟抽屜：點範例時從右滑出，覆蓋標題列／功能表／工具列，不蓋畫布 -->
-  <aside class="step-drawer" id="stepDrawer" aria-hidden="true" aria-label="教學步驟">
-    <div class="drawer-main">
-      <div class="drawer-top">
-        <span class="step-badge" id="stepBadge">第 1/6 步</span>
-        <span class="tool-now" id="toolNow"><span class="tool-now-icon" id="toolNowIcon" aria-hidden="true"></span><span id="toolNowText">目前工具：鉛筆</span><span class="tool-now-colors" aria-hidden="true"><span class="c-dot" id="toolDot1" title="色彩 1"></span><span class="c-dot small" id="toolDot2" title="色彩 2"></span></span></span>
-      </div>
-      <p id="stepText"></p>
-      <p class="student-task" id="studentTask" hidden></p>
-      <p class="drawer-finish" id="drawerFinish" hidden>示範完成！按右邊「收回 ›」看完整工具區，或按「重新開始」再看一次。</p>
-      <div class="step-btns" id="stepBtns">
-        <button type="button" id="stepPrev">上一步</button>
-        <button type="button" id="stepNext" class="primary">下一步</button>
-        <button type="button" id="stepAuto">自動播放</button>
-        <button type="button" id="stepRestart">重新開始</button>
-        <button type="button" id="stepEnd" class="close-btn" aria-label="結束示範" title="結束示範">×</button>
-      </div>
-    </div>
-    <button type="button" class="drawer-collapse" id="drawerCollapse" aria-label="收回教學步驟抽屜" title="收回抽屜">
-      <span>收回</span><span class="chev-r" aria-hidden="true">›</span>
-    </button>
-  </aside>
-  <button type="button" class="drawer-handle" id="drawerHandle" hidden aria-label="拉出教學步驟抽屜" title="拉出教學步驟">
-    <span class="chev-l" aria-hidden="true">‹</span><span class="handle-text">教學步驟</span>
-  </button>
-
   <div class="workspace-wrap">
     <div class="sliders">
       <div class="vslider" title="大小">
@@ -576,13 +633,13 @@ section.card .sub{margin:0 0 18px;color:#445;font-size:16px}
   </div>
 </div>
 
-<!-- 小畫家下方細列：工具提示＋復原／存檔（教學步驟在右上抽屜） -->
+<!-- 小畫家下方細列：工具提示＋復原／存檔（教學步驟在左上抽屜） -->
 <div class="stepbar" id="stepBar">
   <div class="stepbar-main">
     <span class="tip-icon" id="tipIcon" aria-hidden="true">
       <svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1.1 2.1h4.8c.1-.9.5-1.6 1.1-2.1A6 6 0 0012 3z" fill="#ffb703"/><path d="M9.6 19h4.8M10.4 21.4h3.2" stroke="#8a6100" stroke-width="1.8" stroke-linecap="round"/></svg>
     </span>
-    <p id="tipText">選左邊或下方一種畫風開始示範，教學步驟會從右邊抽屜滑出來；或點小畫家的工具看一句教學提示，畫布可以直接畫。</p>
+    <p id="tipText">選左邊或下方一種畫風開始示範，左邊的捲軸會打開，教學步驟一步一步出現；或點小畫家的工具看一句教學提示，畫布可以直接畫。</p>
     <div class="actions">
       <button type="button" id="undoBtn">復原</button>
       <button type="button" id="redoBtn">重做</button>
@@ -596,10 +653,10 @@ section.card .sub{margin:0 0 18px;color:#445;font-size:16px}
 </div>
 </div>
 
-<!-- ============ 十個筆刷畫風 ============ -->
+<!-- ============ 下方二十個範例 ============ -->
 <section class="card" id="brushStyles">
-  <h2>筆刷畫風：十種畫法</h2>
-  <p class="sub">每一種都用不同的筆刷。點卡片，上方小畫家畫布依複雜度分 6～10 步示範，步驟會寫明換哪種筆刷；最後一張是同一張圖用遍不同筆刷，讓學生對照效果。</p>
+  <h2>下方範例：二十種畫法</h2>
+  <p class="sub">前十種各用不同筆刷，後十種換成浮世繪、水墨、剪紙、馬賽克、塗鴉、科幻、復古、抽象、美食與繪本等大變化風格。點卡片，上方小畫家畫布依複雜度分 6～10 步示範，教學抽屜從最左邊滑出。</p>
   <div class="brush-grid">
     <button type="button" class="style-card" data-style="8">
       <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#eaf6ff"/><ellipse cx="70" cy="42" rx="58" ry="30" fill="#ffd43b" opacity=".55"/><path d="M0 128q80-38 160-14t160 6v60H0z" fill="#69db7c" opacity=".55"/><path d="M0 150q90-30 180-10t140 4v36H0z" fill="#37b24d" opacity=".45"/><g opacity=".8"><circle cx="70" cy="118" r="17" fill="#f783ac"/><circle cx="150" cy="136" r="15" fill="#9775fa"/><circle cx="232" cy="120" r="17" fill="#e63946"/><circle cx="282" cy="142" r="13" fill="#ffa94d"/></g><g fill="#fff3bf"><circle cx="70" cy="118" r="6"/><circle cx="150" cy="136" r="5"/><circle cx="232" cy="120" r="6"/><circle cx="282" cy="142" r="5"/></g><path d="M70 135v26M150 151v18M232 137v24" stroke="#2f9e44" stroke-width="5" stroke-linecap="round" opacity=".7"/></svg>
@@ -650,6 +707,56 @@ section.card .sub{margin:0 0 18px;color:#445;font-size:16px}
       <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#d6f0ff"/><circle cx="52" cy="40" r="24" fill="#ffd43b" opacity=".8"/><path d="M0 132L96 56l58 52 52-66 114 90z" fill="#748ffc"/><path d="M188 66l18-24 18 24-10 7-8-8-9 8z" fill="#fff"/><path d="M0 180v-34q90-24 170-8t150 2v40z" fill="#51cf66"/><path d="M0 158l16-12 14 12 16-14 14 14 16-12 14 12" fill="none" stroke="#2f9e44" stroke-width="6" stroke-dasharray="5 3" stroke-linecap="round"/><path d="M258 148c2-30 2-58-2-86" stroke="#5b3a10" stroke-width="10" fill="none" stroke-linecap="round"/><g fill="#f783ac"><circle cx="256" cy="52" r="24" opacity=".85"/><circle cx="228" cy="68" r="17" opacity=".8"/><circle cx="284" cy="68" r="17" opacity=".8"/></g><path d="M24 24h110" stroke="#ffe066" stroke-width="17" opacity=".8"/><text x="28" y="31" font-size="21" font-weight="900" fill="#1b1b1b" font-family="Microsoft JhengHei,sans-serif">春天來了</text></svg>
       <span class="txt"><span class="name">綜合範例</span><span class="brush-chip">全部筆刷</span>
       <span class="desc">同一張圖，每一步換一種筆刷</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="18">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#f4ead5"/><path d="M185 96L240 40l55 56z" fill="#3d5a80"/><path d="M228 56l12-16 13 17-8 5-5-6-6 6z" fill="#fff"/><circle cx="46" cy="40" r="17" fill="#c73e2e"/><path d="M0 180v-42q55-14 88-58 30-40 72-38 38 2 44 34-4 26-34 28-26 2-30-22-34 22-24 54 12 38 74 34 62-4 130 10v0z" fill="#1d4e89"/><g fill="#fff"><circle cx="112" cy="84" r="13"/><circle cx="150" cy="52" r="15"/><circle cx="196" cy="72" r="12"/><circle cx="140" cy="104" r="10"/></g><path d="M26 150q44-16 84-6M60 168q60-14 120-4" stroke="#eaf4fb" stroke-width="5" fill="none" stroke-linecap="round"/></svg>
+      <span class="txt"><span class="name">浮世繪海浪</span><span class="brush-chip">毛筆刷＋填滿</span>
+      <span class="desc">大浪泡沫爪，藍白強烈對比</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="19">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#f5f1e6"/><path d="M0 150L80 66l52 58 48-76 58 70 82-44v106H0z" fill="#5c7c6e" opacity=".85"/><path d="M0 150L80 66l52 58 48-76 58 70 82-44" fill="none" stroke="#2e4038" stroke-width="5" stroke-linejoin="round"/><ellipse cx="120" cy="112" rx="105" ry="15" fill="#f5f1e6" opacity=".9"/><path d="M238 168c2-34 2-58-2-84" stroke="#3a2c1c" stroke-width="8" fill="none" stroke-linecap="round"/><g stroke="#2e5c40" stroke-width="6" stroke-linecap="round"><path d="M236 84l-44-16M236 84l46-18M236 96l-50-4M236 96l52-2"/></g><path d="M60 44q6-7 12 0M86 34q6-7 12 0" fill="none" stroke="#2e4038" stroke-width="3" stroke-linecap="round"/><rect x="282" y="18" width="24" height="24" fill="#c0392b"/></svg>
+      <span class="txt"><span class="name">水墨山水</span><span class="brush-chip">毛筆刷＋毛筆</span>
+      <span class="desc">濃淡墨色，留白做雲霧</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="20">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#c81e2b"/><g fill="#f6e7c8"><ellipse cx="160" cy="38" rx="17" ry="30"/><ellipse cx="160" cy="142" rx="17" ry="30"/><ellipse cx="108" cy="90" rx="30" ry="17"/><ellipse cx="212" cy="90" rx="30" ry="17"/><ellipse cx="123" cy="53" rx="24" ry="15" transform="rotate(-45 123 53)"/><ellipse cx="197" cy="127" rx="24" ry="15" transform="rotate(-45 197 127)"/><ellipse cx="197" cy="53" rx="24" ry="15" transform="rotate(45 197 53)"/><ellipse cx="123" cy="127" rx="24" ry="15" transform="rotate(45 123 127)"/></g><circle cx="160" cy="90" r="27" fill="#ffd43b"/><text x="160" y="103" font-size="34" font-weight="900" text-anchor="middle" fill="#c81e2b" font-family="Microsoft JhengHei,serif">福</text><rect x="8" y="8" width="304" height="164" fill="none" stroke="#f6e7c8" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/></svg>
+      <span class="txt"><span class="name">剪紙窗花</span><span class="brush-chip">形狀＋複製翻轉</span>
+      <span class="desc">紅底對稱花紋，喜氣洋洋</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="21">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#f2ede3"/><g><rect x="6" y="6" width="36" height="24" fill="#a5d8ff"/><rect x="46" y="6" width="36" height="24" fill="#74c0fc"/><rect x="86" y="6" width="36" height="24" fill="#d0ebff"/><rect x="126" y="6" width="36" height="24" fill="#a5d8ff"/><rect x="166" y="6" width="36" height="24" fill="#74c0fc"/><rect x="206" y="6" width="36" height="24" fill="#ffd43b"/><rect x="246" y="6" width="36" height="24" fill="#fab005"/><rect x="286" y="6" width="28" height="24" fill="#ffe066"/><rect x="6" y="34" width="36" height="24" fill="#74c0fc"/><rect x="86" y="34" width="36" height="24" fill="#a5d8ff"/><rect x="166" y="34" width="36" height="24" fill="#d0ebff"/><rect x="226" y="34" width="36" height="24" fill="#ffd43b"/><rect x="46" y="62" width="36" height="24" fill="#9775fa"/><rect x="86" y="62" width="36" height="24" fill="#748ffc"/><rect x="126" y="62" width="36" height="24" fill="#5c7cfa"/><rect x="206" y="62" width="36" height="24" fill="#748ffc"/><rect x="266" y="62" width="36" height="24" fill="#9775fa"/><rect x="6" y="90" width="36" height="24" fill="#5c7cfa"/><rect x="66" y="90" width="36" height="24" fill="#748ffc"/><rect x="146" y="90" width="36" height="24" fill="#9775fa"/><rect x="226" y="90" width="36" height="24" fill="#5c7cfa"/><rect x="6" y="118" width="36" height="24" fill="#51cf66"/><rect x="66" y="118" width="36" height="24" fill="#37b24d"/><rect x="126" y="118" width="36" height="24" fill="#69db7c"/><rect x="206" y="118" width="36" height="24" fill="#94d82d"/><rect x="266" y="118" width="36" height="24" fill="#51cf66"/><rect x="46" y="146" width="36" height="24" fill="#37b24d"/><rect x="126" y="146" width="36" height="24" fill="#51cf66"/><rect x="206" y="146" width="36" height="24" fill="#69db7c"/></g></svg>
+      <span class="txt"><span class="name">馬賽克拼貼</span><span class="brush-chip">矩形一格一格貼</span>
+      <span class="desc">小方塊拼出山和太陽</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="22">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#9aa0a6"/><g stroke="rgba(70,74,80,.55)" stroke-width="3"><path d="M0 45h320M0 90h320M0 135h320M70 0v45M180 0v45M290 0v45M20 45v45M130 45v45M240 45v45M80 90v45M200 90v45M40 135v45M160 135v45M280 135v45"/></g><circle cx="160" cy="90" r="74" fill="#22d3ee" opacity=".45"/><text x="166" y="122" font-size="82" font-weight="900" text-anchor="middle" fill="#3b2d8f" stroke="#1b1b1b" stroke-width="13" paint-order="stroke" font-family="Microsoft JhengHei,sans-serif">畫畫</text><text x="160" y="116" font-size="82" font-weight="900" text-anchor="middle" fill="#ff922b" stroke="#fff" stroke-width="10" paint-order="stroke" font-family="Microsoft JhengHei,sans-serif">畫畫</text><path d="M96 122v26M224 122v18" stroke="#e63946" stroke-width="8" stroke-linecap="round"/><path d="M42 30l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="#ffd43b" stroke="#1b1b1b" stroke-width="3"/></svg>
+      <span class="txt"><span class="name">塗鴉牆字體</span><span class="brush-chip">噴槍＋文字</span>
+      <span class="desc">磚牆上泡泡字加滴漆</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="23">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#0a1430"/><g fill="#fff"><circle cx="36" cy="28" r="2.4"/><circle cx="120" cy="18" r="2"/><circle cx="210" cy="36" r="2.4"/><circle cx="292" cy="22" r="2"/><circle cx="70" cy="80" r="2"/></g><circle cx="92" cy="138" r="56" fill="#1c7ed6"/><ellipse cx="72" cy="122" rx="28" ry="14" fill="#51cf66"/><ellipse cx="112" cy="156" rx="32" ry="12" fill="#fff" opacity=".8"/><g transform="translate(222 92) rotate(28)"><ellipse cx="0" cy="0" rx="17" ry="42" fill="#f1f3f5"/><path d="M-16 18L-36 48h18zM16 18l20 30H18z" fill="#e63946"/><circle cx="0" cy="-14" r="10" fill="#74c0fc"/><path d="M-9 42L0 72l9-30z" fill="#ffa94d"/></g><ellipse cx="282" cy="52" rx="34" ry="12" fill="#ced4da"/><ellipse cx="282" cy="42" rx="17" ry="13" fill="#a5d8ff"/><path d="M0 168h320M40 180l60-12M280 180l-60-12" stroke="#22d3ee" stroke-width="3"/></svg>
+      <span class="txt"><span class="name">科幻太空</span><span class="brush-chip">噴槍＋形狀</span>
+      <span class="desc">星球、火箭和幽浮光束</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="24">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#f2e3c6"/><path d="M160 118L20 20h46zM160 118L112 8h40zM160 118l-6-112h38zM160 118l54-108h42zM160 118l112-92h42z" fill="#ffb703" opacity=".4"/><path d="M96 118a64 64 0 01128 0z" fill="#ff922b"/><path d="M96 96h128M104 74h112" stroke="#f2e3c6" stroke-width="6"/><path d="M0 118L70 84l52 34zM198 118l58-38 64 38z" fill="#6d4c2f"/><rect y="118" width="320" height="62" fill="#0f766e"/><rect x="92" y="138" width="104" height="20" fill="#c92a2a"/><rect x="196" y="130" width="34" height="28" fill="#8a2b20"/><circle cx="118" cy="164" r="8" fill="#343a40"/><circle cx="158" cy="164" r="8" fill="#343a40"/><circle cx="212" cy="164" r="9" fill="#343a40"/><text x="160" y="46" font-size="37" font-weight="900" text-anchor="middle" fill="#6d1a1a" font-family="Microsoft JhengHei,serif">台灣旅行</text></svg>
+      <span class="txt"><span class="name">復古海報</span><span class="brush-chip">形狀＋文字</span>
+      <span class="desc">條紋太陽與舊火車色調</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="25">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#f4f1ea"/><circle cx="96" cy="84" r="56" fill="#e63946"/><path d="M176 72a46 46 0 0192 0z" fill="#ffb703"/><circle cx="222" cy="72" r="23" fill="#f4f1ea"/><path d="M172 168l70-70 70 70z" fill="#1c7ed6"/><rect x="24" y="132" width="52" height="40" fill="#111"/><rect x="126" y="22" width="34" height="34" fill="#2a9d8f"/><path d="M16 30h132v48" fill="none" stroke="#111" stroke-width="7"/><circle cx="196" cy="32" r="9" fill="#111"/><circle cx="222" cy="32" r="9" fill="#e63946"/><path d="M286 18l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="#111"/></svg>
+      <span class="txt"><span class="name">抽象幾何構成</span><span class="brush-chip">形狀拼貼</span>
+      <span class="desc">紅黃藍黑，圓方三角排版</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="26">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#f7e8d0"/><rect y="126" width="320" height="54" fill="#8a5a2b"/><ellipse cx="160" cy="148" rx="112" ry="24" fill="#c92a2a"/><path d="M66 88h188c-6 52-44 78-94 78S72 140 66 88z" fill="#1c4e80"/><ellipse cx="160" cy="88" rx="94" ry="19" fill="#f2b04a"/><path d="M92 84q14-9 28 0t28 0 28 0 28 0 28 0" fill="none" stroke="#ffe3a3" stroke-width="6" stroke-linecap="round"/><ellipse cx="120" cy="82" rx="20" ry="13" fill="#fff"/><circle cx="120" cy="82" r="8" fill="#ffb703"/><rect x="168" y="52" width="28" height="26" fill="#1e4634"/><path d="M196 80L286 26M208 90L300 42" stroke="#5b3a10" stroke-width="7" stroke-linecap="round"/><path d="M112 58q-9-16 0-30M158 54q-9-16 0-30" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>
+      <span class="txt"><span class="name">美食插畫拉麵</span><span class="brush-chip">筆刷＋形狀</span>
+      <span class="desc">湯碗、麵條、溏心蛋與蒸氣</span></span>
+    </button>
+    <button type="button" class="style-card" data-style="27">
+      <svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#aee3ff"/><path d="M196 116a86 86 0 01172 0" fill="none" stroke="#e63946" stroke-width="11"/><path d="M214 116a68 68 0 01136 0" fill="none" stroke="#ffd43b" stroke-width="11"/><path d="M232 116a50 50 0 01100 0" fill="none" stroke="#51cf66" stroke-width="11"/><circle cx="46" cy="38" r="21" fill="#ffd43b"/><circle cx="39" cy="34" r="3" fill="#5b3a10"/><circle cx="54" cy="34" r="3" fill="#5b3a10"/><path d="M38 44q8 7 17 0" fill="none" stroke="#5b3a10" stroke-width="3" stroke-linecap="round"/><path d="M0 180v-48q90-24 170-6t150 0v54z" fill="#69db7c"/><circle cx="52" cy="112" r="27" fill="#2f9e44"/><rect x="47" y="128" width="10" height="26" fill="#8a5a2b"/><rect x="122" y="118" width="76" height="48" fill="#fff3e0"/><path d="M104 120a56 56 0 01112 0z" fill="#e63946"/><circle cx="140" cy="96" r="9" fill="#fff"/><circle cx="178" cy="84" r="11" fill="#fff"/><rect x="150" y="136" width="20" height="30" fill="#8a5a2b"/><ellipse cx="88" cy="160" rx="20" ry="12" fill="#f76707"/><circle cx="70" cy="150" r="12" fill="#f76707"/><path d="M62 142l-3-14 12 8M76 140l7-12 4 14z" fill="#f76707"/></svg>
+      <span class="txt"><span class="name">兒童繪本森林</span><span class="brush-chip">筆刷＋形狀</span>
+      <span class="desc">蘑菇屋、小狐狸和彩虹</span></span>
     </button>
   </div>
 </section>
@@ -2889,6 +2996,550 @@ function drawCombo(stage){
   }
 }
 
+/* ---------- 下方新增十種大變化風格 ---------- */
+function drawUkiyo(stage){
+  ctx.fillStyle='#f4ead5';ctx.fillRect(0,0,W,H);
+  if(stage>=2){ /* 富士山 */
+    P([[690,360],[900,150],[1110,360]],'#3d5a80');
+    P([[845,205],[900,150],[958,208],[925,228],[900,208],[872,230]],'#ffffff');
+  }
+  if(stage>=3){ /* 天空橫帶 + 紅日 */
+    R(0,60,W,34,'#a8c8d8');R(0,118,W,22,'#c3d9e2');
+    C(170,150,62,'#c73e2e');
+  }
+  /* 大浪主體（第4步起） */
+  if(stage>=4){
+    ctx.beginPath();
+    ctx.moveTo(-20,675);ctx.lineTo(-20,520);
+    ctx.bezierCurveTo(180,470,300,300,430,190);
+    ctx.bezierCurveTo(540,95,700,80,790,160);
+    ctx.bezierCurveTo(860,225,830,330,730,350);
+    ctx.bezierCurveTo(650,365,590,300,640,235);
+    ctx.bezierCurveTo(520,300,470,430,560,520);
+    ctx.bezierCurveTo(700,600,950,560,1220,600);
+    ctx.lineTo(1220,675);ctx.closePath();
+    ctx.fillStyle='#1d4e89';ctx.fill();
+    ctx.strokeStyle='#123a68';ctx.lineWidth=6;ctx.stroke();
+  }
+  if(stage>=5){ /* 浪身白色條紋 */
+    ctx.strokeStyle='#eaf4fb';ctx.lineWidth=9;ctx.lineCap='round';
+    [[120,560,330,470],[200,610,470,500],[330,430,520,300],[430,330,600,215],[120,635,420,575],[760,520,1020,560]].forEach(function(a){
+      ctx.beginPath();ctx.moveTo(a[0],a[1]);
+      ctx.quadraticCurveTo((a[0]+a[2])/2,a[1]-55,a[2],a[3]);ctx.stroke();
+    });
+  }
+  if(stage>=6){ /* 浪尖泡沫爪 */
+    ctx.fillStyle='#ffffff';
+    [[430,190],[540,120],[660,95],[770,140],[825,225],[760,320],[640,235]].forEach(function(pt){
+      for(var i=0;i<5;i++){
+        var a=-0.4+i*0.55;
+        ctx.beginPath();
+        ctx.ellipse(pt[0]+Math.cos(a)*38,pt[1]+Math.sin(a)*26,34,15,a,0,7);
+        ctx.fill();
+      }
+      C(pt[0],pt[1],26,'#ffffff');
+    });
+    dotField(70,['#ffffff'],function(x,y){return y>60&&y<430&&x<950;},515,3,7);
+  }
+  if(stage>=7){ /* 小浪 + 船 */
+    ctx.strokeStyle='#2a6db0';ctx.lineWidth=8;
+    for(var i=0;i<4;i++){
+      ctx.beginPath();ctx.arc(880+i*95,612,42,Math.PI,0);ctx.stroke();
+      ctx.beginPath();ctx.arc(925+i*95,648,42,Math.PI,0);ctx.stroke();
+    }
+    P([[950,470],[1090,470],[1055,505],[980,505]],'#8a5a2b','#5b3a10',5);
+    L(1020,470,1020,400,'#5b3a10',6);
+    P([[1020,400],[1020,462],[1078,462]],'#fff7e6','#5b3a10',4);
+  }
+  if(stage>=8){ /* 邊框 + 印章 */
+    ctx.strokeStyle='#8a6d3b';ctx.lineWidth=10;ctx.strokeRect(14,14,W-28,H-28);
+    R(1062,64,58,58,'#c73e2e');
+    ctx.fillStyle='#fff';ctx.font='700 36px "Microsoft JhengHei",sans-serif';
+    ctx.textAlign='center';ctx.fillText('浪',1091,106);ctx.textAlign='left';
+  }
+}
+
+function drawInk(stage){
+  ctx.fillStyle='#f5f1e6';ctx.fillRect(0,0,W,H);
+  if(stage>=2){ /* 淡墨遠山 */
+    wash([[-20,470],[260,250],[470,400],[680,220],[920,410],[1220,300],[1220,560],[-20,560]],'#9db4a8',0.55);
+  }
+  if(stage>=3){ /* 濃墨近山輪廓 */
+    brushPath([[40,560],[300,330],[520,500],[760,300],[1020,520],[1180,430]],'brushpen','#2e4038',17,0.95);
+    wash([[40,560],[300,330],[520,500],[760,300],[1020,520],[1180,430],[1180,620],[40,620]],'#4a6656',0.5);
+  }
+  if(stage>=4){ /* 皴法短筆 */
+    for(var i=0;i<26;i++){
+      var x=140+i*38,y=430+((i*53)%110);
+      brushPath([[x,y],[x+34,y+52]],'brushpen','#33473d',8,0.55);
+    }
+  }
+  if(stage>=5){ /* 松樹 */
+    brushPath([[905,610],[925,470],[915,380]],'calligraphy','#3a2c1c',20,0.95);
+    [[915,360],[845,405],[985,400],[880,320],[960,315]].forEach(function(pt){
+      for(var i=0;i<9;i++){
+        var a=Math.PI*(0.95+i*0.14);
+        brushPath([[pt[0],pt[1]],[pt[0]+Math.cos(a)*95,pt[1]+Math.sin(a)*42]],'brushpen','#2e5c40',9,0.9);
+      }
+    });
+  }
+  if(stage>=6){ /* 瀑布 + 水面 */
+    ctx.save();ctx.globalAlpha=.75;R(545,470,44,150,'#cfe3ea');ctx.restore();
+    for(var j=0;j<5;j++)L(552+j*9,478,552+j*9,612,'#ffffff',4);
+    ctx.strokeStyle='#7fa3ad';ctx.lineWidth=6;ctx.lineCap='round';
+    [[120,640,430],[640,648,1080],[300,618,560]].forEach(function(a){
+      ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(a[2],a[1]);ctx.stroke();
+    });
+  }
+  if(stage>=7){ /* 雲霧留白 + 飛鳥 */
+    ctx.save();ctx.globalAlpha=.8;
+    E(330,360,300,42,'#f5f1e6');E(880,300,320,38,'#f5f1e6');E(600,540,360,34,'#f5f1e6');
+    ctx.restore();
+    ctx.strokeStyle='#2e4038';ctx.lineWidth=5;
+    [[300,150],[390,118],[480,158]].forEach(function(b){
+      ctx.beginPath();ctx.arc(b[0]-22,b[1],22,Math.PI*1.15,Math.PI*1.85);ctx.stroke();
+      ctx.beginPath();ctx.arc(b[0]+22,b[1],22,Math.PI*1.15,Math.PI*1.85);ctx.stroke();
+    });
+  }
+  if(stage>=8){ /* 題字 + 印章 */
+    ctx.fillStyle='#26332c';ctx.font='700 64px "Microsoft JhengHei",serif';
+    ctx.fillText('山',1040,120);ctx.fillText('水',1040,196);
+    R(1048,224,52,52,'#c0392b');
+    ctx.fillStyle='#fff';ctx.font='700 32px "Microsoft JhengHei",sans-serif';
+    ctx.textAlign='center';ctx.fillText('印',1074,260);ctx.textAlign='left';
+  }
+}
+
+function drawPapercut(stage){
+  ctx.fillStyle='#c81e2b';ctx.fillRect(0,0,W,H);
+  var cx=600,cy=338;
+  function petalRing(n,dist,rx,ry,color,rot){
+    ctx.save();ctx.translate(cx,cy);
+    for(var i=0;i<n;i++){
+      ctx.save();ctx.rotate(rot+i*Math.PI*2/n);
+      ctx.beginPath();ctx.ellipse(dist,0,rx,ry,0,0,7);
+      ctx.fillStyle=color;ctx.fill();ctx.restore();
+    }
+    ctx.restore();
+  }
+  if(stage>=2)petalRing(8,150,105,52,'#f6e7c8',0);
+  if(stage>=3)petalRing(8,105,72,38,'#e8590c',Math.PI/8);
+  if(stage>=4){
+    C(cx,cy,66,'#ffd43b');
+    petalRing(12,44,20,11,'#c81e2b',0);
+    C(cx,cy,20,'#8a1420');
+  }
+  if(stage>=5){ /* 四角對稱葉紋 + 小鳥 */
+    [[150,120],[1050,120],[150,555],[1050,555]].forEach(function(pt){
+      ctx.save();ctx.translate(pt[0],pt[1]);
+      for(var i=0;i<6;i++){
+        ctx.save();ctx.rotate(i*Math.PI/3);
+        ctx.beginPath();ctx.ellipse(52,0,52,20,0,0,7);
+        ctx.fillStyle='#f6e7c8';ctx.fill();ctx.restore();
+      }
+      C(0,0,17,'#ffd43b');ctx.restore();
+    });
+    ctx.strokeStyle='#f6e7c8';ctx.lineWidth=9;ctx.lineCap='round';
+    [[330,150],[870,150]].forEach(function(b){
+      ctx.beginPath();ctx.arc(b[0]-26,b[1],26,Math.PI*1.1,Math.PI*1.9);ctx.stroke();
+      ctx.beginPath();ctx.arc(b[0]+26,b[1],26,Math.PI*1.1,Math.PI*1.9);ctx.stroke();
+    });
+  }
+  if(stage>=6){ /* 邊框連續紋 + 福字 */
+    ctx.strokeStyle='#f6e7c8';ctx.lineWidth=7;ctx.strokeRect(26,26,W-52,H-52);
+    ctx.fillStyle='#f6e7c8';
+    for(var x=70;x<W-40;x+=64){C(x,26,10,'#f6e7c8');C(x,H-26,10,'#f6e7c8');}
+    for(var y=80;y<H-50;y+=64){C(26,y,10,'#f6e7c8');C(W-26,y,10,'#f6e7c8');}
+    ctx.font='900 92px "Microsoft JhengHei",serif';ctx.textAlign='center';
+    ctx.fillText('福',cx,cy+34);ctx.textAlign='left';
+  }
+}
+
+function drawMosaic(stage){
+  ctx.fillStyle='#f2ede3';ctx.fillRect(0,0,W,H);
+  var cols=24,rows=14,cw=W/cols,ch=H/rows,rand=rng(2026);
+  function tileColor(c,r){
+    var x=(c+.5)*cw,y=(r+.5)*ch;
+    var dx=x-930,dy=y-150;
+    if(dx*dx+dy*dy<105*105)return ['#ffd43b','#fab005','#ffe066'][Math.floor(rand()*3)];
+    var mTop=520-300*Math.exp(-Math.pow((x-420)/330,2))-190*Math.exp(-Math.pow((x-900)/300,2));
+    if(y>mTop+120)return ['#51cf66','#37b24d','#69db7c','#94d82d'][Math.floor(rand()*4)];
+    if(y>mTop)return ['#748ffc','#5c7cfa','#9775fa','#4dabf7'][Math.floor(rand()*4)];
+    return ['#a5d8ff','#74c0fc','#d0ebff','#e7f5ff'][Math.floor(rand()*4)];
+  }
+  function region(c,r){
+    var x=(c+.5)*cw,y=(r+.5)*ch,dx=x-930,dy=y-150;
+    if(dx*dx+dy*dy<105*105)return 2;
+    var mTop=520-300*Math.exp(-Math.pow((x-420)/330,2))-190*Math.exp(-Math.pow((x-900)/300,2));
+    if(y>mTop+120)return 4;
+    if(y>mTop)return 3;
+    return 1;
+  }
+  var upto=stage===1?0:stage; /* 2天空 3太陽 4山 5地面 6勾縫 */
+  for(var r=0;r<rows;r++)for(var c=0;c<cols;c++){
+    var reg=region(c,r);
+    if(upto>=2&&reg<=upto-1){
+      R(c*cw+3,r*ch+3,cw-6,ch-6,tileColor(c,r));
+    }
+  }
+  if(stage===1){
+    ctx.strokeStyle='#cbbfa5';ctx.lineWidth=2;
+    for(var i=0;i<=cols;i++)L(i*cw,0,i*cw,H,'#cbbfa5',2);
+    for(var j=0;j<=rows;j++)L(0,j*ch,W,j*ch,'#cbbfa5',2);
+    ctx.strokeStyle='#8a6d3b';ctx.lineWidth=5;
+    ctx.beginPath();ctx.arc(930,150,105,0,7);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,520);
+    for(var x=0;x<=W;x+=40){
+      var mTop=520-300*Math.exp(-Math.pow((x-420)/330,2))-190*Math.exp(-Math.pow((x-900)/300,2));
+      ctx.lineTo(x,mTop);
+    }
+    ctx.stroke();
+  }
+  if(stage>=6){
+    ctx.strokeStyle='rgba(255,252,245,.85)';ctx.lineWidth=3;
+    for(var i2=0;i2<=cols;i2++)L(i2*cw,0,i2*cw,H,'rgba(255,252,245,.85)',3);
+    for(var j2=0;j2<=rows;j2++)L(0,j2*ch,W,j2*ch,'rgba(255,252,245,.85)',3);
+    ctx.strokeStyle='#8a6d3b';ctx.lineWidth=14;ctx.strokeRect(7,7,W-14,H-14);
+  }
+}
+
+function drawGraffiti(stage){
+  ctx.fillStyle='#9aa0a6';ctx.fillRect(0,0,W,H);
+  if(stage>=2){ /* 磚牆 */
+    ctx.strokeStyle='rgba(70,74,80,.55)';ctx.lineWidth=4;
+    for(var y=64;y<H;y+=64)L(0,y,W,y,'rgba(70,74,80,.55)',4);
+    for(var r=0;r<11;r++)for(var x=(r%2)*70;x<W;x+=140)
+      L(x,r*64,x,r*64+64,'rgba(70,74,80,.55)',4);
+    dotField(260,['#7d838a','#b4b9bf'],function(){return true;},31,2,5);
+  }
+  if(stage>=3){ /* 噴漆底色塊 */
+    blob(600,330,430,'#22d3ee',0.5);blob(330,300,260,'#f783ac',0.45);blob(880,360,260,'#ffd43b',0.45);
+  }
+  if(stage>=4){ /* 泡泡字陰影+本體 */
+    ctx.font='900 300px "Microsoft JhengHei",sans-serif';
+    ctx.textAlign='center';ctx.lineJoin='round';
+    ctx.strokeStyle='#1b1b1b';ctx.lineWidth=34;
+    ctx.strokeText('畫畫',618,478);
+    ctx.fillStyle='#3b2d8f';ctx.fillText('畫畫',618,478);
+    ctx.strokeStyle='#ffffff';ctx.lineWidth=26;
+    ctx.strokeText('畫畫',600,458);
+    var g=ctx.createLinearGradient(0,220,0,480);
+    g.addColorStop(0,'#ffe066');g.addColorStop(.55,'#ff922b');g.addColorStop(1,'#e63946');
+    ctx.fillStyle=g;ctx.fillText('畫畫',600,458);
+    ctx.textAlign='left';
+  }
+  if(stage>=5){ /* 高光 */
+    ctx.save();ctx.globalAlpha=.85;ctx.fillStyle='#ffffff';
+    E(430,300,90,26,'#ffffff');E(760,300,90,26,'#ffffff');
+    ctx.restore();
+    C(360,255,17,'#ffffff');C(695,255,17,'#ffffff');
+  }
+  if(stage>=6){ /* 滴漆 */
+    ctx.fillStyle='#e63946';
+    [[380,470,90],[560,485,130],[800,470,80]].forEach(function(d){
+      R(d[0]-9,d[1],18,d[2],'#e63946');C(d[0],d[1]+d[2],15,'#e63946');
+    });
+  }
+  if(stage>=7){ /* 星星閃電裝飾 */
+    [[150,140,'#ffd43b'],[1050,130,'#22d3ee'],[130,540,'#f783ac'],[1070,545,'#69db7c']].forEach(function(s){
+      starPath(s[0],s[1],52);ctx.fillStyle=s[2];ctx.fill();
+      ctx.strokeStyle='#1b1b1b';ctx.lineWidth=6;ctx.stroke();
+    });
+    P([[1010,250],[960,370],[1000,370],[950,500],[1065,340],[1018,340],[1060,250]],'#ffe066','#1b1b1b',6);
+  }
+  if(stage>=8){ /* 簽名 */
+    ctx.font='900 64px "Microsoft JhengHei",sans-serif';
+    ctx.strokeStyle='#1b1b1b';ctx.lineWidth=12;ctx.lineJoin='round';
+    ctx.strokeText('MY ART!',820,640);
+    ctx.fillStyle='#22d3ee';ctx.fillText('MY ART!',820,640);
+    brushPath([[90,620],[300,600],[470,625]],'spray','#ff4d8d',16,0.9);
+  }
+}
+
+function drawSciFi(stage){
+  var bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#050914');bg.addColorStop(1,'#14224d');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  if(stage>=2){
+    blob(320,220,300,'#5f3dc4',0.55);blob(900,180,320,'#0b7285',0.5);blob(640,420,360,'#862e9c',0.4);
+  }
+  if(stage>=3){
+    dotField(420,['#ffffff','#cfe8ff','#ffe066'],function(){return true;},777,1.5,3.6);
+    [[180,120],[520,80],[1050,90],[760,300]].forEach(function(s){
+      ctx.strokeStyle='#ffffff';ctx.lineWidth=4;ctx.lineCap='round';
+      L(s[0]-22,s[1],s[0]+22,s[1],'#ffffff',4);L(s[0],s[1]-22,s[0],s[1]+22,'#ffffff',4);
+    });
+  }
+  if(stage>=4){ /* 星球 */
+    var g=ctx.createRadialGradient(300,430,40,360,500,230);
+    g.addColorStop(0,'#a5d8ff');g.addColorStop(.55,'#1c7ed6');g.addColorStop(1,'#0b3d91');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(360,500,215,0,7);ctx.fill();
+    ctx.save();ctx.beginPath();ctx.arc(360,500,215,0,7);ctx.clip();
+    ctx.fillStyle='rgba(81,207,102,.85)';
+    E(280,450,95,48,'rgba(81,207,102,.85)');E(450,560,110,52,'rgba(81,207,102,.8)');
+    E(360,640,150,42,'rgba(255,255,255,.75)');E(300,380,120,34,'rgba(255,255,255,.65)');
+    ctx.restore();
+  }
+  if(stage>=5){ /* 火箭 */
+    ctx.save();ctx.translate(850,330);ctx.rotate(0.6);
+    E(0,0,62,150,'#f1f3f5','#adb5bd',5);
+    P([[-58,60],[-130,170],[-40,150]],'#e63946','#a61e2e',5);
+    P([[58,60],[130,170],[40,150]],'#e63946','#a61e2e',5);
+    C(0,-45,34,'#74c0fc','#1864ab',7);C(-11,-56,11,'#ffffff');
+    P([[-34,148],[0,255],[34,148]],'#ffa94d');
+    P([[-18,150],[0,215],[18,150]],'#ffe066');
+    ctx.restore();
+  }
+  if(stage>=6){ /* UFO 光束 */
+    ctx.save();ctx.globalAlpha=.35;
+    P([[985,235],[1115,235],[1180,520],[920,520]],'#ffe066');
+    ctx.restore();
+    E(1050,215,115,38,'#ced4da','#868e96',5);
+    E(1050,185,58,42,'#a5d8ff','#74c0fc',5);
+    [-70,-24,24,70].forEach(function(dx){C(1050+dx,228,10,'#ffd43b');});
+  }
+  if(stage>=7){ /* 地面格線 */
+    ctx.strokeStyle='rgba(34,211,238,.75)';ctx.lineWidth=3;
+    for(var i=0;i<=10;i++){
+      ctx.beginPath();ctx.moveTo(600+(i-5)*70,585);ctx.lineTo(600+(i-5)*190,675);ctx.stroke();
+    }
+    [592,612,640].forEach(function(y){L(0,y,W,y,'rgba(34,211,238,.75)',3);});
+  }
+  if(stage>=8){ /* 標題 */
+    ctx.font='900 72px "Microsoft JhengHei",sans-serif';
+    ctx.strokeStyle='#22d3ee';ctx.lineWidth=10;ctx.lineJoin='round';
+    ctx.strokeText('太空探險',70,110);
+    ctx.fillStyle='#ffffff';ctx.fillText('太空探險',70,110);
+  }
+}
+
+function drawRetro(stage){
+  ctx.fillStyle='#f2e3c6';ctx.fillRect(0,0,W,H);
+  if(stage>=2){ /* 放射光 */
+    ctx.save();ctx.translate(600,430);
+    for(var i=0;i<18;i++){
+      ctx.save();ctx.rotate(i*Math.PI/9);
+      ctx.fillStyle=i%2?'rgba(232,89,12,.28)':'rgba(255,183,3,.34)';
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(760,-46);ctx.lineTo(760,46);ctx.closePath();ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  if(stage>=3){ /* 條紋太陽 */
+    ctx.save();ctx.beginPath();ctx.arc(600,430,215,Math.PI,0);ctx.closePath();ctx.clip();
+    ['#e63946','#f76707','#ff922b','#ffb703','#ffd43b'].forEach(function(c,i){
+      R(380,215+i*44,440,44,c);
+    });
+    ctx.restore();
+  }
+  if(stage>=4){ /* 山與海 */
+    P([[0,470],[260,330],[470,470]],'#6d4c2f');
+    P([[700,470],[950,320],[1200,470]],'#8a5a2b');
+    R(0,470,W,205,'#0f766e');
+    ctx.strokeStyle='#f2e3c6';ctx.lineWidth=7;ctx.lineCap='round';
+    for(var r=0;r<3;r++)for(var x=60;x<W-80;x+=170){
+      ctx.beginPath();ctx.arc(x,530+r*48,42,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+    }
+  }
+  if(stage>=5){ /* 火車 */
+    R(330,545,420,74,'#c92a2a','#6d1a1a',6);
+    R(330,545,420,20,'#f2e3c6');
+    for(var i=0;i<6;i++)R(352+i*64,578,42,28,'#ffe8cc','#6d1a1a',4);
+    R(750,520,120,99,'#8a2b20','#6d1a1a',6);
+    R(782,478,34,46,'#343a40');
+    C(420,640,26,'#343a40');C(560,640,26,'#343a40');C(700,640,26,'#343a40');C(815,640,30,'#343a40');
+    L(120,668,1080,668,'#5b3a10',8);
+  }
+  if(stage>=6){ /* 文字 + 顆粒 + 邊框 */
+    ctx.textAlign='center';
+    ctx.fillStyle='#6d1a1a';ctx.font='900 104px "Microsoft JhengHei",serif';
+    ctx.fillText('台灣旅行',600,140);
+    ctx.font='700 40px "Microsoft JhengHei",sans-serif';ctx.fillStyle='#0f766e';
+    ctx.fillText('TAIWAN · 1970',600,198);
+    ctx.textAlign='left';
+    dotField(500,['rgba(109,76,47,.5)'],function(){return true;},99,1.4,3);
+    ctx.strokeStyle='#6d1a1a';ctx.lineWidth=10;ctx.strokeRect(16,16,W-32,H-32);
+  }
+}
+
+function drawAbstract(stage){
+  ctx.fillStyle='#f4f1ea';ctx.fillRect(0,0,W,H);
+  if(stage>=2){ /* 大圓與半圓 */
+    C(360,320,215,'#e63946');
+    ctx.beginPath();ctx.arc(830,250,170,Math.PI,0);ctx.closePath();
+    ctx.fillStyle='#ffb703';ctx.fill();
+    C(830,250,86,'#f4f1ea');
+  }
+  if(stage>=3){ /* 三角與方塊 */
+    P([[640,620],[900,360],[1160,620]],'#1c7ed6');
+    R(90,500,190,150,'#111111');
+    R(470,90,120,120,'#2a9d8f');
+  }
+  if(stage>=4){ /* 粗線條 */
+    ctx.strokeStyle='#111111';ctx.lineWidth=22;ctx.lineCap='square';
+    ctx.beginPath();ctx.moveTo(60,120);ctx.lineTo(520,120);ctx.lineTo(520,300);ctx.stroke();
+    ctx.beginPath();ctx.arc(1010,520,105,0,Math.PI*1.5);ctx.stroke();
+    L(120,650,620,650,'#e63946',18);
+  }
+  if(stage>=5){ /* 小形狀節奏 */
+    [[700,120,'#111111'],[790,120,'#e63946'],[880,120,'#1c7ed6']].forEach(function(d){
+      C(d[0],d[1],30,d[2]);
+    });
+    P([[180,360],[260,470],[100,470]],'#ffb703');
+    starPath(1050,150,52);ctx.fillStyle='#111111';ctx.fill();
+  }
+  if(stage>=6){ /* 格線 + 簽名 */
+    ctx.strokeStyle='rgba(17,17,17,.16)';ctx.lineWidth=2;
+    for(var x=100;x<W;x+=100)L(x,0,x,H,'rgba(17,17,17,.16)',2);
+    for(var y=100;y<H;y+=100)L(0,y,W,y,'rgba(17,17,17,.16)',2);
+    ctx.fillStyle='#111111';ctx.font='700 44px "Microsoft JhengHei",sans-serif';
+    ctx.fillText('構成 No.1',880,648);
+  }
+}
+
+function drawRamen(stage){
+  ctx.fillStyle='#f7e8d0';ctx.fillRect(0,0,W,H);
+  if(stage>=2){ /* 桌布 + 桌墊 */
+    R(0,470,W,205,'#8a5a2b');
+    E(600,560,430,105,'#c92a2a');
+    E(600,560,385,88,'#e8590c');
+  }
+  if(stage>=3){ /* 碗身 */
+    ctx.beginPath();
+    ctx.moveTo(255,330);ctx.lineTo(945,330);
+    ctx.bezierCurveTo(920,540,780,630,600,630);
+    ctx.bezierCurveTo(420,630,280,540,255,330);
+    ctx.closePath();
+    ctx.fillStyle='#1c4e80';ctx.fill();
+    ctx.strokeStyle='#123a5f';ctx.lineWidth=7;ctx.stroke();
+    ctx.beginPath();ctx.arc(600,470,120,0.15*Math.PI,0.85*Math.PI);
+    ctx.strokeStyle='#a5d8ff';ctx.lineWidth=10;ctx.stroke();
+    R(470,622,260,26,'#123a5f');
+  }
+  if(stage>=4){ /* 湯面 */
+    E(600,332,345,72,'#f2b04a');
+    E(600,326,315,58,'#f7c873');
+  }
+  if(stage>=5){ /* 麵條波浪 */
+    ctx.strokeStyle='#ffe3a3';ctx.lineWidth=11;ctx.lineCap='round';
+    for(var r=0;r<4;r++){
+      ctx.beginPath();
+      for(var x=330;x<=870;x+=18){
+        var y=306+r*26+Math.sin(x/38+r)*9;
+        if(x===330)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    }
+  }
+  if(stage>=6){ /* 配料 */
+    E(455,315,72,50,'#ffffff');C(455,315,30,'#ffb703');
+    E(735,305,82,52,'#e8a0a8');E(735,305,58,36,'#f3c1c9');
+    R(590,238,105,92,'#1e4634');
+    ctx.strokeStyle='#2f9e44';ctx.lineWidth=9;ctx.lineCap='round';
+    [[560,360],[625,372],[690,358]].forEach(function(pt){
+      ctx.beginPath();ctx.arc(pt[0],pt[1],24,0,7);ctx.stroke();
+    });
+    dotField(60,['#e63946','#2f9e44'],function(x,y){
+      var dx=(x-600)/300,dy=(y-332)/55;return dx*dx+dy*dy<1;
+    },1234,3,6);
+  }
+  if(stage>=7){ /* 筷子夾麵 + 蒸氣 */
+    L(760,300,1080,90,'#5b3a10',15);L(800,330,1120,140,'#5b3a10',15);
+    ctx.strokeStyle='#ffe3a3';ctx.lineWidth=10;
+    for(var i=0;i<4;i++){
+      ctx.beginPath();ctx.moveTo(745+i*22,300);
+      ctx.bezierCurveTo(730+i*22,240,775+i*22,215,758+i*22,150);
+      ctx.stroke();
+    }
+    ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=13;
+    [[420,230],[560,205],[700,230]].forEach(function(pt){
+      ctx.beginPath();ctx.moveTo(pt[0],pt[1]);
+      ctx.bezierCurveTo(pt[0]-32,pt[1]-55,pt[0]+32,pt[1]-95,pt[0],pt[1]-150);
+      ctx.stroke();
+    });
+  }
+  if(stage>=8){ /* 湯匙 + 標題 */
+    E(180,565,78,46,'#f8f9fa','#adb5bd',6);
+    L(238,590,360,640,'#adb5bd',17);
+    ctx.fillStyle='#8a2b20';ctx.font='900 76px "Microsoft JhengHei",sans-serif';
+    ctx.fillText('熱騰騰拉麵',64,112);
+  }
+}
+
+function drawStoryForest(stage){
+  var sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#aee3ff');sky.addColorStop(1,'#eafaf1');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  if(stage>=2){ /* 彩虹 + 太陽臉 */
+    ['#e63946','#ff922b','#ffd43b','#51cf66','#4dabf7'].forEach(function(c,i){
+      ctx.beginPath();ctx.arc(930,430,300-i*34,Math.PI,0);
+      ctx.strokeStyle=c;ctx.lineWidth=32;ctx.stroke();
+    });
+    C(170,140,72,'#ffd43b');
+    C(145,128,9,'#5b3a10');C(196,128,9,'#5b3a10');
+    ctx.beginPath();ctx.arc(170,148,30,0.15*Math.PI,0.85*Math.PI);
+    ctx.strokeStyle='#5b3a10';ctx.lineWidth=7;ctx.stroke();
+    C(122,158,14,'#f7a8b8');C(220,158,14,'#f7a8b8');
+  }
+  if(stage>=3){ /* 草地與小路 */
+    ctx.beginPath();ctx.moveTo(0,675);ctx.lineTo(0,500);
+    ctx.quadraticCurveTo(400,425,760,495);ctx.quadraticCurveTo(1020,545,1200,500);
+    ctx.lineTo(1200,675);ctx.closePath();
+    ctx.fillStyle='#69db7c';ctx.fill();
+    P([[545,675],[655,675],[625,520],[575,520]],'#f2d5a7');
+  }
+  if(stage>=4){ /* 圓樹 */
+    function tree(x,y,s,c){
+      R(x-13*s,y,26*s,95*s,'#8a5a2b');
+      C(x,y-55*s,78*s,c);C(x-58*s,y-5*s,52*s,c);C(x+58*s,y-5*s,52*s,c);
+      C(x-30*s,y-70*s,11*s,'#e63946');C(x+36*s,y-38*s,11*s,'#e63946');C(x+4*s,y-105*s,11*s,'#ffd43b');
+    }
+    tree(190,500,1.05,'#2f9e44');tree(1020,510,1.15,'#37b24d');tree(855,545,.8,'#94d82d');
+  }
+  if(stage>=5){ /* 蘑菇屋 */
+    R(455,445,290,180,'#fff3e0','#8a5a2b',7);
+    ctx.beginPath();ctx.arc(600,452,225,Math.PI,0);ctx.closePath();
+    ctx.fillStyle='#e63946';ctx.fill();
+    ctx.strokeStyle='#a61e2e';ctx.lineWidth=7;ctx.stroke();
+    [[500,360,34],[640,320,42],[730,390,28]].forEach(function(d){C(d[0],d[1],d[2],'#ffffff');});
+    R(562,515,76,110,'#8a5a2b','#5b3a10',6);
+    C(622,572,8,'#ffd43b');
+    C(500,520,30,'#a5d8ff','#8a5a2b',6);C(702,520,30,'#a5d8ff','#8a5a2b',6);
+  }
+  if(stage>=6){ /* 小狐狸 */
+    E(330,612,72,44,'#f76707');
+    C(262,578,42,'#f76707');
+    P([[232,552],[222,500],[262,532]],'#f76707');P([[272,540],[292,496],[304,544]],'#f76707');
+    P([[232,552],[228,518],[252,538]],'#5b3a10');P([[280,534],[290,508],[298,540]],'#5b3a10');
+    E(250,596,26,20,'#fff3e0');
+    C(252,572,7,'#222222');C(228,592,8,'#222222');
+    ctx.beginPath();ctx.ellipse(420,600,62,30,-0.5,0,7);
+    ctx.fillStyle='#f76707';ctx.fill();
+    E(462,578,26,18,'#ffffff');
+    L(300,648,300,668,'#d9480f',13);L(360,648,360,668,'#d9480f',13);
+  }
+  if(stage>=7){ /* 花草蝴蝶 */
+    [[110,625,'#e63946'],[480,650,'#9775fa'],[760,632,'#f783ac'],[1090,640,'#ffd43b'],[920,600,'#e63946']].forEach(function(f){
+      for(var i=0;i<5;i++){
+        var a=i*Math.PI*2/5;
+        C(f[0]+Math.cos(a)*17,f[1]+Math.sin(a)*17,14,f[2]);
+      }
+      C(f[0],f[1],10,'#fff3bf');
+    });
+    [[390,250,'#9775fa'],[800,205,'#f783ac']].forEach(function(b){
+      E(b[0]-26,b[1],28,18,b[2]);E(b[0]+26,b[1],28,18,b[2]);
+      E(b[0],b[1]+8,9,26,'#343a40');
+    });
+  }
+  if(stage>=8){ /* 標題牌 */
+    R(64,238,300,86,'#8a5a2b','#5b3a10',7);
+    R(196,324,26,72,'#6e4520');
+    ctx.fillStyle='#ffffff';ctx.font='900 52px "Microsoft JhengHei",sans-serif';
+    ctx.textAlign='center';ctx.fillText('森林故事',214,296);ctx.textAlign='left';
+  }
+}
+
+
 var STYLES=[
  {name:'卡通平塗',draw:drawCartoon,
   steps:[['pencil','鉛筆選深棕色，畫兩隻三角形耳朵和一個大圓臉，線要連起來、不要有缺口','#5b3a10','#ffffff'],
@@ -3059,7 +3710,99 @@ var STYLES=[
          ['brush','第 8 步毛筆刷補雲和鳥，兩頭尖的線勾出雲邊和小鳥','#ffffff','#234236','brushpen'],
          ['brush','第 9 步標記刷螢光色帶，再用文字打標題「春天來了」，下面畫紅底線','#ffe066','#e63946','marker'],
          ['brush','第 10 步換回筆刷補細節：小路石頭、草叢、花心和太陽外圈；完成後 Ctrl+S 存檔','#e7d8b7','#2b8a3e','brush']],
-  task:'同一張風景，每一步換一種筆刷，說說看哪裡不一樣。'}
+  task:'同一張風景，每一步換一種筆刷，說說看哪裡不一樣。'},
+ {name:'浮世繪海浪',draw:drawUkiyo,
+  steps:[['fill','填滿把整張背景換米紙色，浮世繪先有舊紙的底','#f4ead5','#ffffff'],
+         ['shape','形狀選三角形畫遠處富士山，山頂留白色雪冠','#3d5a80','#ffffff',null,'triangle'],
+         ['shape','形狀畫圓形紅日，天空用填滿拉兩條橫帶，顏色一層一層','#c73e2e','#a8c8d8',null,'ellipse'],
+         ['brush','換毛筆刷：深藍色一筆勾出大浪外形，浪頭往右捲，裡面填滿深藍','#1d4e89','#123a68','brushpen'],
+         ['brush','筆刷換白色，在浪身畫弧形條紋，順著浪的方向彎','#ffffff','#1d4e89'],
+         ['brush','白色在浪尖點泡沫爪：一團一團往外伸，再撒小水滴','#ffffff','#eaf4fb'],
+         ['pencil','鉛筆畫下方小浪和一艘小船，船帆留白色','#2a6db0','#8a5a2b'],
+         ['shape','形狀畫邊框，右上角加紅色印章寫「浪」；完成後按 Ctrl+S 存成 PNG','#8a6d3b','#c73e2e',null,'rect']],
+  task:'畫一朵大浪：浪頭要捲，泡沫要像爪子伸出來。'},
+ {name:'水墨山水',draw:drawInk,
+  steps:[['fill','填滿把背景換宣紙米色，水墨畫先留白','#f5f1e6','#ffffff'],
+         ['brush','換水彩筆刷：淡灰綠大面積刷遠山，顏色淡才有遠的感覺','#9db4a8','#f5f1e6','watercolor'],
+         ['brush','換毛筆刷：深墨綠一筆勾近山輪廓，裡面刷淡墨，遠近就分出來了','#2e4038','#4a6656','brushpen'],
+         ['brush','毛筆刷在山面畫短斜線皴法，線越密山越立體','#33473d','#9db4a8','brushpen'],
+         ['brush','換毛筆畫松樹：樹幹粗細變化，松針一筆一筆往外散','#3a2c1c','#2e5c40','calligraphy'],
+         ['brush','換水彩筆刷刷瀑布和水面，白色直線當水花','#cfe3ea','#7fa3ad','watercolor'],
+         ['brush','用背景色橫刷雲霧，山腰若隱若現，再畫幾隻小鳥','#f5f1e6','#2e4038'],
+         ['text','用文字工具直寫「山水」，旁邊加紅色印章；完成後按 Ctrl+S 存成 PNG','#26332c','#c0392b']],
+  task:'只用墨色深淺畫山水，記得留白當雲霧。'},
+ {name:'剪紙窗花',draw:drawPapercut,
+  steps:[['fill','填滿把整張背景換正紅色，窗花先有紅紙底','#c81e2b','#ffffff'],
+         ['shape','形狀選橢圓，繞中心複製八片米色大花瓣，左右上下要對稱','#f6e7c8','#c81e2b',null,'ellipse'],
+         ['shape','再疊一圈橘色小花瓣，角度錯開半格，花就立體了','#e8590c','#f6e7c8',null,'ellipse'],
+         ['shape','中心加黃色圓花心，繞一圈紅色小點','#ffd43b','#8a1420',null,'ellipse'],
+         ['shape','四個角落各複製一朵小花，再加兩隻小鳥，圖案重複才像剪紙','#f6e7c8','#ffd43b',null,'ellipse'],
+         ['text','形狀畫邊框加圓點紋，中心用文字寫「福」；完成後按 Ctrl+S 存成 PNG','#f6e7c8','#c81e2b']],
+  task:'畫一朵對稱窗花：先畫一片，再複製翻轉拼整圈。'},
+ {name:'馬賽克拼貼',draw:drawMosaic,
+  steps:[['shape','形狀選矩形，先想好格子：每格一塊磁磚，先勾太陽和山的輪廓','#8a6d3b','#f2ede3',null,'rect'],
+         ['shape','矩形一格一格貼天空，淺藍和深藍交錯，不要全部同一色','#a5d8ff','#74c0fc',null,'rect'],
+         ['shape','右上貼黃色和橘色磁磚拼太陽，邊緣用淺黃過渡','#ffd43b','#fab005',null,'rect'],
+         ['shape','貼紫色和藍色磁磚拼兩座山，山頂留淺色','#748ffc','#9775fa',null,'rect'],
+         ['shape','下方貼幾種綠色磁磚當草地，深淺混貼才有變化','#51cf66','#37b24d',null,'rect'],
+         ['pencil','鉛筆選白色畫磁磚縫線，再加棕色外框；完成後按 Ctrl+S 存成 PNG','#ffffff','#8a6d3b']],
+  task:'用小方塊拼一張風景，每格只能一種顏色。'},
+ {name:'塗鴉牆字體',draw:drawGraffiti,
+  steps:[['fill','填滿把背景換灰色，先有牆面底色','#9aa0a6','#ffffff'],
+         ['pencil','鉛筆畫磚牆格線，橫線直線交錯，牆面就出來了','#464a50','#7d838a'],
+         ['brush','換噴槍：青色、粉紅、黃色各噴一團底色，霧霧的才像噴漆','#22d3ee','#f783ac','spray'],
+         ['text','文字工具打大字「畫畫」，先黑邊白邊再填橘黃漸層，泡泡字要胖','#ff922b','#1b1b1b'],
+         ['brush','筆刷換白色，在字上畫高光橢圓，字就亮起來了','#ffffff','#ff922b'],
+         ['brush','換紅色在字下方畫滴漆，直線加圓點，漆還沒乾的感覺','#e63946','#ffffff'],
+         ['shape','形狀加星星和閃電裝飾，黑邊才有塗鴉味','#ffd43b','#1b1b1b',null,'star5'],
+         ['text','右下角用文字簽名 MY ART!，噴槍補一條粉紅線；完成後按 Ctrl+S 存成 PNG','#22d3ee','#ff4d8d','spray']],
+  task:'在磚牆上寫自己的名字，字要胖、要有滴漆。'},
+ {name:'科幻太空',draw:drawSciFi,
+  steps:[['fill','填滿把背景換深藍黑色，太空先有暗底','#050914','#14224d'],
+         ['brush','換噴槍：紫色和青色各噴一團星雲，停留久一點更濃','#5f3dc4','#0b7285','spray'],
+         ['brush','噴槍換白色點滿星星，再挑幾顆畫十字光芒','#ffffff','#ffe066','spray'],
+         ['shape','形狀畫大圓星球，藍色漸層加綠色陸地和白雲','#1c7ed6','#51cf66',null,'ellipse'],
+         ['shape','形狀拼火箭：橢圓機身、三角形尾翼、圓形窗戶，尾巴噴橘色火焰','#f1f3f5','#e63946',null,'ellipse'],
+         ['shape','形狀畫幽浮：扁橢圓加圓頂，下方黃色半透明光束','#ced4da','#ffe066',null,'ellipse'],
+         ['pencil','鉛筆選青色畫地面透視格線，近寬遠窄才有空間感','#22d3ee','#050914'],
+         ['text','用文字寫標題「太空探險」，青色描邊白字；完成後按 Ctrl+S 存成 PNG','#ffffff','#22d3ee']],
+  task:'畫一張太空圖：星球、火箭、幽浮至少選兩個。'},
+ {name:'復古海報',draw:drawRetro,
+  steps:[['fill','填滿把背景換舊紙米色，復古先有年代感底色','#f2e3c6','#ffffff'],
+         ['shape','形狀選三角形，繞中心複製放射光線，橘黃交錯','#ffb703','#e8590c',null,'triangle'],
+         ['shape','形狀畫半圓太陽，橫切條紋用背景色隔開，舊海報的招牌太陽','#ff922b','#e63946',null,'ellipse'],
+         ['shape','形狀畫兩座棕色山，下方填滿深綠色海面加白色波浪線','#6d4c2f','#0f766e',null,'triangle'],
+         ['shape','形狀拼紅色火車：矩形車身、方形車窗、圓形輪子，煙囪冒煙','#c92a2a','#343a40',null,'rect'],
+         ['text','文字寫大標題「台灣旅行」和年份，撒一點顆粒做舊，加邊框；完成後 Ctrl+S 存檔','#6d1a1a','#0f766e']],
+  task:'做一張舊海報：只用米色、橘色、深綠三種色。'},
+ {name:'抽象幾何構成',draw:drawAbstract,
+  steps:[['fill','填滿把背景換米白色，抽象畫先留大片空白','#f4f1ea','#ffffff'],
+         ['shape','形狀畫紅色大圓和黃色半圓，半圓中心挖小圓，大小對比要明顯','#e63946','#ffb703',null,'ellipse'],
+         ['shape','形狀加藍色三角形、黑色方塊、綠色小方塊，位置不要排整齊','#1c7ed6','#111111',null,'triangle'],
+         ['pencil','鉛筆選黑色畫粗折線和弧線，線條把形狀連起來','#111111','#e63946'],
+         ['shape','加三個小圓點、黃色小三角形和黑星星，當節奏裝飾','#111111','#ffd43b',null,'star5'],
+         ['text','鉛筆畫淡淡格線當秩序，右下角簽名「構成 No.1」；完成後按 Ctrl+S 存成 PNG','#111111','#f4f1ea']],
+  task:'只用圓、方、三角和紅黃藍黑，排一張構成。'},
+ {name:'美食插畫拉麵',draw:drawRamen,
+  steps:[['fill','填滿把背景換暖米色，食物插畫先有溫暖底色','#f7e8d0','#ffffff'],
+         ['shape','形狀畫棕色桌面和紅色橢圓桌墊，碗要放在桌墊上','#8a5a2b','#c92a2a',null,'ellipse'],
+         ['shape','形狀畫深藍色大碗，碗身加淺藍弧線花紋和碗腳','#1c4e80','#a5d8ff',null,'ellipse'],
+         ['shape','形狀畫橢圓湯面，橘黃色湯面比碗口小一圈','#f2b04a','#f7c873',null,'ellipse'],
+         ['brush','換筆刷：奶油色波浪線畫麵條，一排一排彎，不要畫直線','#ffe3a3','#f2b04a'],
+         ['shape','加溏心蛋、叉燒、海苔和蔥花，配料散布不要擠在一起','#ffb703','#1e4634',null,'ellipse'],
+         ['pencil','鉛筆畫筷子夾起麵條，上方畫白色蒸氣彎線，熱騰騰的感覺','#5b3a10','#ffffff'],
+         ['text','畫湯匙，左上用文字寫「熱騰騰拉麵」；完成後按 Ctrl+S 存成 PNG','#8a2b20','#f7e8d0']],
+  task:'畫一碗自己想吃的麵，配料至少三種。'},
+ {name:'兒童繪本森林',draw:drawStoryForest,
+  steps:[['fill','填滿把天空換淺藍色，繪本先有明亮底色','#aee3ff','#ffffff'],
+         ['shape','形狀畫彩虹弧線和笑臉太陽，腮紅不要忘記','#e63946','#ffd43b',null,'ellipse'],
+         ['brush','換筆刷：綠色畫起伏草地，中間留一條米色小路','#69db7c','#f2d5a7'],
+         ['shape','形狀畫圓形樹冠和棕色樹幹，樹上點紅色果子','#2f9e44','#8a5a2b',null,'ellipse'],
+         ['shape','形狀拼蘑菇屋：紅色半圓屋頂加白點、奶油色牆、門和圓窗','#e63946','#fff3e0',null,'ellipse'],
+         ['brush','筆刷畫小狐狸：橘色身體、尖耳朵、白尾巴尖，坐在小路旁','#f76707','#ffffff'],
+         ['brush','點花朵和蝴蝶，顏色散布在草地上，不要排成一列','#e63946','#9775fa'],
+         ['text','畫木牌，用文字寫「森林故事」；完成後按 Ctrl+S 存成 PNG','#ffffff','#8a5a2b']],
+  task:'畫一頁繪本：蘑菇屋加一隻小動物，還要有彩虹。'}
 
 ];
 
@@ -3119,20 +3862,35 @@ function renderDemo(){
   state.slot=1;syncSlots();
   document.getElementById('stepBadge').textContent='第 '+demo.stage+'/'+max+' 步';
   document.getElementById('stepText').textContent=s.name+'：'+step[1];
-  document.getElementById('drawerFinish').hidden=demo.stage<max;
   document.getElementById('studentTask').hidden=demo.stage>=max;
   document.getElementById('stepPrev').disabled=demo.stage<=1;
   var nextBtn=document.getElementById('stepNext');
   nextBtn.disabled=false;
-  nextBtn.textContent=demo.stage>=max?'完成，收回 ›':'下一步';
+  nextBtn.textContent=demo.stage>=max?'完成，‹ 收回':'下一步';
 }
 /* 抽屜高度＝標題列＋功能表＋工具列，剛好蓋工具區、不蓋畫布 */
 function syncDrawerHeight(){
   var ws=document.querySelector('.workspace-wrap');
-  if(ws)document.getElementById('paintWindow').style.setProperty('--drawer-h',ws.offsetTop+'px');
+  if(ws){var h=ws.offsetTop+'px';document.querySelector('.main-layout').style.setProperty('--drawer-h',h);document.getElementById('paintWindow').style.setProperty('--drawer-h',h);}
+  syncSidebarHeight();
 }
+/* 左欄底部與小畫家視窗底部切齊（桌機）：左欄高度＝視窗高度−左欄上方偏移（抽屜高＋14）。
+   不可用 sidebar.offsetTop 計算：左欄是 sticky，頁面捲動後 offsetTop 會跟著變大，
+   點下方範例捲回小畫家時左欄就會被算短。 */
+function syncSidebarHeight(){
+  var layout=document.querySelector('.main-layout');
+  var sidebar=document.querySelector('.sidebar');
+  var win=document.getElementById('paintWindow');
+  if(!layout||!sidebar||!win)return;
+  if(window.innerWidth<=1020){layout.style.removeProperty('--sidebar-h');return;}
+  var drawerH=parseFloat(layout.style.getPropertyValue('--drawer-h'))||132;
+  var height=Math.max(240,win.offsetHeight-(drawerH+14));
+  layout.style.setProperty('--sidebar-h',height+'px');
+}
+var scrollShowTimer=null;
 function openDrawer(){
   syncDrawerHeight();
+  if(scrollShowTimer){clearTimeout(scrollShowTimer);scrollShowTimer=null;}
   var d=document.getElementById('stepDrawer');
   d.classList.add('open');d.setAttribute('aria-hidden','false');
   document.getElementById('drawerHandle').hidden=true;
@@ -3141,7 +3899,11 @@ function collapseDrawer(){
   syncDrawerHeight();
   var d=document.getElementById('stepDrawer');
   d.classList.remove('open');d.setAttribute('aria-hidden','true');
-  document.getElementById('drawerHandle').hidden=!demo.active;
+  /* 抽屜捲回後，捲軸圖案回到左側上方 */
+  if(scrollShowTimer)clearTimeout(scrollShowTimer);
+  scrollShowTimer=setTimeout(function(){
+    if(!d.classList.contains('open'))document.getElementById('drawerHandle').hidden=false;
+  },560);
 }
 function startDemo(i){
   stopAuto();
@@ -3157,7 +3919,7 @@ function startDemo(i){
   });
   var task=document.getElementById('studentTask');
   task.innerHTML='<b>給學生的任務：</b>'+s.task;task.hidden=false;
-  setTip('「'+s.name+'」示範中：教學步驟在右上抽屜，按「下一步」跟著看；按抽屜右邊「收回」可露出完整工具區，右側小把手可再拉出來。');
+  setTip('「'+s.name+'」示範中：教學步驟在左上抽屜，按「下一步」跟著看；按「收回」可露出完整工具區，左側捲軸點一下可再打開。');
   renderDemo();
   openDrawer();
   if(window.innerWidth<=1020||i>=8)
@@ -3196,8 +3958,10 @@ function endDemo(announce){
   document.querySelectorAll('.style-card').forEach(function(c){c.classList.remove('active');});
   var d=document.getElementById('stepDrawer');
   d.classList.remove('open');d.setAttribute('aria-hidden','true');
-  document.getElementById('drawerHandle').hidden=true;
-  document.getElementById('drawerFinish').hidden=true;
+  if(scrollShowTimer)clearTimeout(scrollShowTimer);
+  scrollShowTimer=setTimeout(function(){
+    if(!d.classList.contains('open'))document.getElementById('drawerHandle').hidden=false;
+  },560);
   document.getElementById('studentTask').hidden=true;
   if(announce)setTip('示範結束，現在可以直接在畫布上畫；手繪圖層還在下面，點「圖層」把示範圖層眼睛關掉就看得到。');
 }
@@ -3220,9 +3984,16 @@ document.getElementById('stepAuto').addEventListener('click',toggleAuto);
 document.getElementById('stepRestart').addEventListener('click',demoRestart);
 document.getElementById('stepEnd').addEventListener('click',function(){endDemo(true);});
 document.getElementById('drawerCollapse').addEventListener('click',collapseDrawer);
-document.getElementById('drawerHandle').addEventListener('click',openDrawer);
+document.getElementById('drawerHandle').addEventListener('click',function(){
+  if(demo.active){openDrawer();return;}
+  var h=document.getElementById('drawerHandle');
+  h.classList.remove('wiggle');void h.offsetWidth;h.classList.add('wiggle');
+  setTip('先選左邊或下方一種畫風範例，捲軸就會打開，教學步驟一步一步出現。');
+});
 window.addEventListener('resize',syncDrawerHeight);
 syncDrawerHeight();
+if(window.ResizeObserver){new ResizeObserver(syncSidebarHeight).observe(document.getElementById('paintWindow'));}
+window.addEventListener('load',syncDrawerHeight);
 renderLayerPanel();updateCanvasSizeLabel();updateMarquee();syncShapeOpts();
 })();
 </script>
